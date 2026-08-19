@@ -9,7 +9,8 @@ import {
   DollarSign, 
   Clock, 
   Check, 
-  AlertTriangle 
+  AlertTriangle,
+  ArrowLeft
 } from 'lucide-react';
 import { SavedRoute, CityConfig } from '../types';
 import { transitApi } from '../services/transitApi';
@@ -35,6 +36,18 @@ export const SavedRoutesWidget: React.FC<SavedRoutesWidgetProps> = ({
   const [newDestination, setNewDestination] = useState('');
   const [newFare, setNewFare] = useState('');
   const [newMinutes, setNewMinutes] = useState('');
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   const fetchRoutes = async () => {
     setLoading(true);
@@ -82,15 +95,32 @@ export const SavedRoutesWidget: React.FC<SavedRoutesWidgetProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-stone-200 relative my-8 space-y-4">
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-stone-100 text-stone-500 hover:bg-stone-200 hover:text-stone-800 flex items-center justify-center transition cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
+    <div 
+      onClick={onClose}
+      className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto cursor-pointer animate-in fade-in duration-150"
+    >
+      <div 
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-stone-200 relative my-8 space-y-4 cursor-default animate-in zoom-in-95 duration-150"
+      >
+        {/* Top Header Controls */}
+        <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+          <button
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back</span>
+          </button>
+
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-stone-100 text-stone-500 hover:bg-stone-200 hover:text-stone-800 flex items-center justify-center transition cursor-pointer"
+            title="Close (Esc)"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         {/* Title */}
         <div className="space-y-1">
@@ -177,13 +207,13 @@ export const SavedRoutesWidget: React.FC<SavedRoutesWidgetProps> = ({
               <button
                 type="button"
                 onClick={() => setIsAdding(false)}
-                className="px-3 py-1.5 rounded-lg border border-stone-300 text-stone-600 text-xs font-semibold hover:bg-stone-100"
+                className="px-3 py-1.5 rounded-lg border border-stone-300 text-stone-600 text-xs font-semibold hover:bg-stone-100 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="bg-orange-600 hover:bg-orange-700 text-white font-bold px-4 py-1.5 rounded-lg text-xs"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold px-4 py-1.5 rounded-lg text-xs cursor-pointer"
               >
                 Save Route
               </button>
@@ -242,6 +272,16 @@ export const SavedRoutesWidget: React.FC<SavedRoutesWidgetProps> = ({
               </button>
             </div>
           ))}
+        </div>
+
+        <div className="pt-2 flex justify-start border-t border-stone-100">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold hover:bg-stone-100 transition cursor-pointer flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Planner</span>
+          </button>
         </div>
       </div>
     </div>

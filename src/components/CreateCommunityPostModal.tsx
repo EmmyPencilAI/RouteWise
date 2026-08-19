@@ -12,7 +12,8 @@ import {
   Check, 
   TrendingUp, 
   Camera,
-  Layers
+  Layers,
+  ArrowLeft
 } from 'lucide-react';
 import { CommunityCategory, TransportMode, CityConfig } from '../types';
 import { transitApi } from '../services/transitApi';
@@ -44,6 +45,18 @@ export const CreateCommunityPostModal: React.FC<CreateCommunityPostModalProps> =
   const [extractedDetails, setExtractedDetails] = useState<any | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (defaultCategory) setCategory(defaultCategory);
@@ -124,15 +137,32 @@ export const CreateCommunityPostModal: React.FC<CreateCommunityPostModalProps> =
   ];
 
   return (
-    <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-stone-200 relative my-8">
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-stone-100 text-stone-500 hover:bg-stone-200 hover:text-stone-800 flex items-center justify-center transition cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
+    <div 
+      onClick={onClose}
+      className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto cursor-pointer animate-in fade-in duration-150"
+    >
+      <div 
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-stone-200 relative my-8 cursor-default animate-in zoom-in-95 duration-150"
+      >
+        {/* Top Header Controls: Back & Close */}
+        <div className="flex items-center justify-between mb-3 border-b border-stone-100 pb-3">
+          <button
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back</span>
+          </button>
+
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-stone-100 text-stone-500 hover:bg-stone-200 hover:text-stone-800 flex items-center justify-center transition cursor-pointer"
+            title="Close (Esc)"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         {/* Title */}
         <div className="mb-4">
@@ -306,14 +336,16 @@ export const CreateCommunityPostModal: React.FC<CreateCommunityPostModalProps> =
           )}
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex items-center justify-between pt-2 border-t border-stone-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold hover:bg-stone-100 transition cursor-pointer"
+              className="px-4 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold hover:bg-stone-100 transition cursor-pointer flex items-center gap-1.5"
             >
-              Cancel
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Cancel & Go Back</span>
             </button>
+
             <button
               type="submit"
               disabled={submitting || !rawText.trim()}

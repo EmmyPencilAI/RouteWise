@@ -11,7 +11,9 @@ import {
   UserCheck, 
   EyeOff, 
   Info,
-  CheckCircle2
+  CheckCircle2,
+  ArrowLeft,
+  X
 } from 'lucide-react';
 import { FareObservation, TransportMode, CityConfig } from '../types';
 
@@ -20,6 +22,7 @@ interface FareIntelligenceViewProps {
   observations: FareObservation[];
   onAddObservation: (obs: Omit<FareObservation, 'id' | 'timestamp'>) => void;
   currency: string;
+  onBack?: () => void;
 }
 
 export const FareIntelligenceView: React.FC<FareIntelligenceViewProps> = ({
@@ -27,6 +30,7 @@ export const FareIntelligenceView: React.FC<FareIntelligenceViewProps> = ({
   observations,
   onAddObservation,
   currency,
+  onBack,
 }) => {
   const defaultOrigin = currentCity?.sampleCorridors?.[0]?.origin || 'Ojota';
   const defaultDest = currentCity?.sampleCorridors?.[0]?.destination || 'Yaba';
@@ -73,6 +77,26 @@ export const FareIntelligenceView: React.FC<FareIntelligenceViewProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Top Return Action */}
+      {onBack && (
+        <div className="flex items-center justify-between bg-white border-2 border-black p-3 shadow-[3px_3px_0px_#000]">
+          <button
+            onClick={onBack}
+            className="inline-flex items-center gap-2 text-black hover:text-orange-600 font-mono font-bold text-xs uppercase transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>← Back to Route Planner & Map</span>
+          </button>
+          <button
+            onClick={onBack}
+            className="w-7 h-7 bg-neutral-100 hover:bg-neutral-200 text-black border border-black flex items-center justify-center transition cursor-pointer"
+            title="Close View"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Header Banner */}
       <div className="bg-black text-white border-2 border-black p-6 shadow-[5px_5px_0px_#ea580c] relative">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

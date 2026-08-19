@@ -6,18 +6,22 @@ import {
   CheckCircle2, 
   MapPin, 
   Radio,
-  Clock
+  Clock,
+  ArrowLeft,
+  X
 } from 'lucide-react';
 import { TransportMode } from '../types';
 
 interface OperatorPortalProps {
   onBroadcastAlert: (alertText: string) => void;
   onUpdateOperatorFare: (route: string, minFare: number, maxFare: number) => void;
+  onBack?: () => void;
 }
 
 export const OperatorPortal: React.FC<OperatorPortalProps> = ({
   onBroadcastAlert,
   onUpdateOperatorFare,
+  onBack,
 }) => {
   const [routeCorridor, setRouteCorridor] = useState('Ojota - Anthony - Oshodi');
   const [mode, setMode] = useState<TransportMode>('danfo');
@@ -45,6 +49,26 @@ export const OperatorPortal: React.FC<OperatorPortalProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Top Return Action */}
+      {onBack && (
+        <div className="flex items-center justify-between bg-white border-2 border-black p-3 shadow-[3px_3px_0px_#000]">
+          <button
+            onClick={onBack}
+            className="inline-flex items-center gap-2 text-black hover:text-orange-600 font-mono font-bold text-xs uppercase transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>← Back to Route Planner & Map</span>
+          </button>
+          <button
+            onClick={onBack}
+            className="w-7 h-7 bg-neutral-100 hover:bg-neutral-200 text-black border border-black flex items-center justify-center transition cursor-pointer"
+            title="Close View"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Header Banner */}
       <div className="bg-black text-white border-2 border-black p-6 shadow-[5px_5px_0px_#ea580c] relative">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

@@ -13,7 +13,9 @@ import {
   Volume2,
   VolumeX,
   Sparkles,
-  Share2
+  Share2,
+  ArrowLeft,
+  X
 } from 'lucide-react';
 
 interface LiveTripModeProps {
@@ -65,6 +67,24 @@ export const LiveTripMode: React.FC<LiveTripModeProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* Top Exit Navigation Bar */}
+      <div className="flex items-center justify-between bg-white border-2 border-black p-3 shadow-[3px_3px_0px_#000]">
+        <button
+          onClick={onExit}
+          className="inline-flex items-center gap-2 text-black hover:text-orange-600 font-mono font-bold text-xs uppercase transition cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>← Exit Live Mode / Back to Planner</span>
+        </button>
+        <button
+          onClick={onExit}
+          className="w-7 h-7 bg-neutral-100 hover:bg-neutral-200 text-black border border-black flex items-center justify-center transition cursor-pointer"
+          title="Exit Live Navigation"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
       {/* Live Trip Active HUD */}
       <div className="bg-black text-white border-2 border-black p-5 shadow-[5px_5px_0px_#ea580c] relative">
         <div className="flex items-center justify-between border-b border-white/20 pb-3 mb-4">

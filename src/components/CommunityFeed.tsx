@@ -20,7 +20,9 @@ import {
   Flame,
   Award,
   ChevronRight,
-  Info
+  Info,
+  ArrowLeft,
+  X
 } from 'lucide-react';
 import { CommunityPost, CommunityCategory, CityConfig } from '../types';
 import { transitApi } from '../services/transitApi';
@@ -28,13 +30,17 @@ import { transitApi } from '../services/transitApi';
 interface CommunityFeedProps {
   currentCity: CityConfig;
   onOpenCreateModal: (defaultCategory?: CommunityCategory) => void;
+  onOpenReputationModal?: () => void;
   onSelectLocationOnMap?: (coords: [number, number], title: string) => void;
+  onBack?: () => void;
 }
 
 export const CommunityFeed: React.FC<CommunityFeedProps> = ({
   currentCity,
   onOpenCreateModal,
-  onSelectLocationOnMap
+  onOpenReputationModal,
+  onSelectLocationOnMap,
+  onBack
 }) => {
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -222,6 +228,26 @@ export const CommunityFeed: React.FC<CommunityFeedProps> = ({
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6" id="community-feed-root">
+      {/* Top Breadcrumb & Return Action */}
+      {onBack && (
+        <div className="flex items-center justify-between bg-white border border-stone-200 rounded-2xl px-4 py-2.5 shadow-xs">
+          <button
+            onClick={onBack}
+            className="inline-flex items-center gap-2 text-stone-700 hover:text-orange-600 font-bold text-xs transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>← Back to Route Planner & Map</span>
+          </button>
+          <button
+            onClick={onBack}
+            className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center transition cursor-pointer"
+            title="Close Wire"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Feed Header Banner */}
       <div className="bg-gradient-to-r from-orange-600 to-amber-600 rounded-2xl p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

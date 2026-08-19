@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, 
   CheckCircle2, 
+  ArrowLeft
 } from 'lucide-react';
 import { IncidentCategory, CityConfig } from '../types';
 
@@ -23,6 +24,16 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
   const [severity, setSeverity] = useState<'low' | 'medium' | 'high' | 'critical'>('medium');
   const [isAnonymous, setIsAnonymous] = useState(true);
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   const cityName = currentCity?.name || 'Lagos';
   const centerLat = currentCity?.center[0] || 6.5492;
@@ -80,18 +91,32 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
     : `e.g. Ojota Pedestrian Bridge, Oshodi Terminal...`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white border-2 border-black w-full max-w-xl shadow-[8px_8px_0px_#000000] flex flex-col animate-in zoom-in-95 duration-200">
+    <div 
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150 cursor-pointer"
+    >
+      <div 
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white border-2 border-black w-full max-w-xl shadow-[8px_8px_0px_#000000] flex flex-col animate-in zoom-in-95 duration-200 cursor-default"
+      >
         {/* Header */}
-        <div className="p-5 border-b-2 border-black flex items-center justify-between bg-black text-white">
-          <div className="flex items-center gap-2">
-            <span className="w-3 h-3 bg-red-500"></span>
+        <div className="p-4 sm:p-5 border-b-2 border-black flex items-center justify-between bg-black text-white">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onClose}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold border border-stone-600 transition cursor-pointer"
+              title="Go Back"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </button>
+
             <div>
               <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-white/50 block font-bold">
                 INCIDENT SUBMISSION DISPATCH // {cityName.toUpperCase()}
               </span>
-              <h2 className="font-display text-lg font-black tracking-tight uppercase">
-                Rapid 20-Second Hazard & Threat Log
+              <h2 className="font-display text-base sm:text-lg font-black tracking-tight uppercase">
+                Rapid Hazard & Threat Log
               </h2>
             </div>
           </div>
@@ -99,6 +124,7 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
           <button
             onClick={onClose}
             className="w-8 h-8 bg-white hover:bg-orange-500 text-black flex items-center justify-center border border-white transition cursor-pointer"
+            title="Close (Esc)"
           >
             <X className="w-4 h-4" />
           </button>
@@ -118,45 +144,45 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
             {/* Category Select */}
             <div>
-              <label className="text-[9px] font-mono font-black uppercase tracking-widest text-black/60 block mb-1.5">
-                01 // Select Incident Category:
+              <label className="block text-xs font-mono uppercase font-bold text-black/70 mb-1.5">
+                1. Select Category:
               </label>
-              <div className="grid grid-cols-2 gap-2">
-                {categories.map((c) => (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                {categories.map((cat) => (
                   <button
-                    key={c.id}
+                    key={cat.id}
                     type="button"
                     onClick={() => {
-                      setCategory(c.id);
-                      setIncidentType(c.examples[0]);
+                      setCategory(cat.id);
+                      setIncidentType(cat.examples[0]);
                     }}
-                    className={`p-2.5 border-2 text-left text-xs font-mono font-bold uppercase transition cursor-pointer ${
-                      category === c.id
-                        ? 'border-black bg-orange-600 text-white shadow-[2px_2px_0px_#000000]'
-                        : 'border-black/30 bg-white text-black hover:border-black'
+                    className={`p-2 text-left border-2 text-[11px] font-bold uppercase transition cursor-pointer ${
+                      category === cat.id
+                        ? 'bg-black text-white border-black shadow-[2px_2px_0px_#ea580c]'
+                        : 'bg-white text-black border-neutral-300 hover:border-black'
                     }`}
                   >
-                    {c.label}
+                    {cat.label}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Quick Type Selection Pills */}
+            {/* Quick Type Selection */}
             <div>
-              <label className="text-[9px] font-mono font-black uppercase tracking-widest text-black/60 block mb-1">
-                02 // Specific Issue Descriptor:
+              <label className="block text-xs font-mono uppercase font-bold text-black/70 mb-1.5">
+                2. Specific Occurrence:
               </label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
                 {currentCategoryObj.examples.map((ex) => (
                   <button
                     key={ex}
                     type="button"
                     onClick={() => setIncidentType(ex)}
-                    className={`px-2.5 py-1 text-[11px] font-mono font-semibold uppercase border transition cursor-pointer ${
+                    className={`p-2 text-left border text-xs font-mono transition cursor-pointer ${
                       incidentType === ex
-                        ? 'bg-black text-white border-black font-bold'
-                        : 'bg-[#F4F4F4] text-black border-black/40 hover:border-black'
+                        ? 'bg-orange-600 text-white border-black font-bold'
+                        : 'bg-neutral-50 text-black border-neutral-200 hover:border-black'
                     }`}
                   >
                     {ex}
@@ -165,53 +191,84 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
               </div>
             </div>
 
-            {/* Location */}
+            {/* Location Name */}
             <div>
-              <label className="text-[9px] font-mono font-black uppercase tracking-widest text-black/60 block mb-1">
-                03 // Exact Location / Concourse in {cityName}:
+              <label className="block text-xs font-mono uppercase font-bold text-black/70 mb-1.5">
+                3. Exact Location / Junction / Landmark:
               </label>
               <input
                 type="text"
+                required
+                placeholder={placeholderExample}
                 value={locationName}
                 onChange={(e) => setLocationName(e.target.value)}
-                placeholder={placeholderExample}
-                required
-                className="w-full px-3 py-2 bg-[#FBFBFB] border-2 border-black font-sans text-xs font-bold text-black focus:bg-white focus:border-orange-600 focus:outline-hidden transition"
+                className="w-full border-2 border-black p-2.5 text-xs font-mono focus:bg-orange-50 focus:outline-none"
               />
             </div>
 
-            {/* Detailed Description */}
+            {/* Description */}
             <div>
-              <label className="text-[9px] font-mono font-black uppercase tracking-widest text-black/60 block mb-1">
-                04 // Brief Description for Passengers:
+              <label className="block text-xs font-mono uppercase font-bold text-black/70 mb-1.5">
+                4. Key Context / Observation:
               </label>
               <textarea
+                required
                 rows={2}
+                placeholder="Describe what commuters should watch out for or which bypass to take..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="e.g. Conductors refusing to give change, holding passengers at gate..."
-                required
-                className="w-full px-3 py-2 bg-[#FBFBFB] border-2 border-black font-sans text-xs text-black focus:bg-white focus:border-orange-600 focus:outline-hidden transition"
+                className="w-full border-2 border-black p-2.5 text-xs font-mono focus:bg-orange-50 focus:outline-none"
               />
             </div>
 
-            {/* Anonymous Toggle & Submit */}
-            <div className="flex items-center justify-between pt-3 border-t-2 border-black/10">
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-mono">
+            {/* Severity & Anonymity */}
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <label className="block text-[10px] font-mono uppercase font-bold text-black/60 mb-1">
+                  Severity Level:
+                </label>
+                <select
+                  value={severity}
+                  onChange={(e) => setSeverity(e.target.value as any)}
+                  className="w-full border-2 border-black p-2 text-xs font-mono font-bold bg-white"
+                >
+                  <option value="low">Low - Minor Delay</option>
+                  <option value="medium">Medium - Active Caution</option>
+                  <option value="high">High - Serious Disruption</option>
+                  <option value="critical">Critical - Active Hazard</option>
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2 pt-5">
                 <input
                   type="checkbox"
+                  id="anon_box"
                   checked={isAnonymous}
                   onChange={(e) => setIsAnonymous(e.target.checked)}
-                  className="w-4 h-4 accent-orange-600"
+                  className="w-4 h-4 text-orange-600 border-2 border-black rounded-none focus:ring-0 cursor-pointer"
                 />
-                <span>Submit anonymously</span>
-              </label>
+                <label htmlFor="anon_box" className="text-xs font-mono text-black font-semibold cursor-pointer">
+                  Post anonymously
+                </label>
+              </div>
+            </div>
+
+            {/* Submit & Cancel Actions */}
+            <div className="flex items-center justify-between pt-3 border-t border-black/10">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 border-2 border-black text-black font-mono font-bold text-xs uppercase hover:bg-neutral-100 transition cursor-pointer flex items-center gap-1.5"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Cancel & Back</span>
+              </button>
 
               <button
                 type="submit"
-                className="px-6 py-2.5 bg-orange-600 hover:bg-black text-white font-display font-black text-xs uppercase tracking-widest border-2 border-black shadow-[3px_3px_0px_#000000] transition cursor-pointer"
+                className="px-6 py-2.5 bg-black hover:bg-orange-600 text-white font-display font-black text-xs uppercase tracking-wider border-2 border-black shadow-[3px_3px_0px_#ea580c] transition cursor-pointer"
               >
-                Broadcast Report
+                Broadcast Hazard Signal
               </button>
             </div>
           </form>

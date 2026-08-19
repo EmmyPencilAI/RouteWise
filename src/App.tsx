@@ -55,7 +55,9 @@ import {
   Sparkles, 
   MessageSquare,
   Award,
-  Bookmark
+  Bookmark,
+  ArrowLeft,
+  X
 } from 'lucide-react';
 
 export function App() {
@@ -438,22 +440,41 @@ export function App() {
             currentCity={currentCity}
             onOpenCreateModal={() => setIsCommunityPostModalOpen(true)}
             onOpenReputationModal={() => setIsReputationModalOpen(true)}
+            onBack={() => setActiveTab('navigate')}
           />
         )}
 
         {/* VIEW 3: Full Map View */}
         {activeTab === 'map' && (
-          <div className="h-[calc(100vh-140px)] w-full">
-            <MapComponent
-              city={currentCity}
-              landmarks={landmarks}
-              stops={stops}
-              incidents={incidents}
-              demandCells={demandCells}
-              sosEvents={sosEvents}
-              selectedRoute={selectedRoute}
-              selectedSegmentId={selectedSegmentId}
-            />
+          <div className="space-y-4">
+            <div className="flex items-center justify-between bg-white border-2 border-black p-3 shadow-[3px_3px_0px_#000]">
+              <button
+                onClick={() => setActiveTab('navigate')}
+                className="inline-flex items-center gap-2 text-black hover:text-orange-600 font-mono font-bold text-xs uppercase transition cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>← Back to Route Planner & Navigation</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('navigate')}
+                className="w-7 h-7 bg-neutral-100 hover:bg-neutral-200 text-black border border-black flex items-center justify-center transition cursor-pointer"
+                title="Close Full Map"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="h-[calc(100vh-200px)] w-full">
+              <MapComponent
+                city={currentCity}
+                landmarks={landmarks}
+                stops={stops}
+                incidents={incidents}
+                demandCells={demandCells}
+                sosEvents={sosEvents}
+                selectedRoute={selectedRoute}
+                selectedSegmentId={selectedSegmentId}
+              />
+            </div>
           </div>
         )}
 
@@ -464,6 +485,7 @@ export function App() {
             observations={fareObservations}
             onAddObservation={handleAddFareObservation}
             currency={currentCity.currencySymbol}
+            onBack={() => setActiveTab('navigate')}
           />
         )}
 
@@ -476,6 +498,7 @@ export function App() {
             onVerify={handleVerifyIncident}
             onResolve={handleResolveIncident}
             userRole={activeRole}
+            onBack={() => setActiveTab('navigate')}
           />
         )}
 
@@ -483,12 +506,15 @@ export function App() {
         {activeTab === 'ussd' && (
           <UssdPhoneSimulator
             onTriggerSosDirect={() => setIsSosModalOpen(true)}
+            onBack={() => setActiveTab('navigate')}
           />
         )}
 
         {/* VIEW 7: Geospatial H3 & Kafka Event Stream */}
         {activeTab === 'analytics' && (
-          <AnalyticsAndEventsDashboard />
+          <AnalyticsAndEventsDashboard 
+            onBack={() => setActiveTab('navigate')}
+          />
         )}
 
         {/* SPECIAL ROLE VIEW: Agency Emergency Hub */}
@@ -496,6 +522,7 @@ export function App() {
           <AgencyEmergencyDashboard
             sosEvents={sosEvents}
             onUpdateStatus={handleUpdateSosStatus}
+            onBack={() => setActiveTab('navigate')}
           />
         )}
 
@@ -505,12 +532,14 @@ export function App() {
             incidents={incidents}
             onVerify={handleVerifyIncident}
             onResolve={handleResolveIncident}
+            onBack={() => setActiveTab('navigate')}
           />
         )}
 
         {/* SPECIAL ROLE VIEW: Operator Portal */}
         {activeTab === 'operator_portal' && (
           <OperatorPortal
+            onBack={() => setActiveTab('navigate')}
             onBroadcastAlert={(msg) => {
               handleCreateIncident({
                 category: 'disruption',

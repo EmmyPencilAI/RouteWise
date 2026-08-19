@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, 
   CheckCircle2, 
@@ -9,7 +9,8 @@ import {
   Sparkles, 
   ThumbsUp, 
   ThumbsDown,
-  Check
+  Check,
+  ArrowLeft
 } from 'lucide-react';
 import { transitApi } from '../services/transitApi';
 
@@ -34,6 +35,18 @@ export const PostTripFeedbackModal: React.FC<PostTripFeedbackModalProps> = ({
   const [notes, setNotes] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -63,15 +76,32 @@ export const PostTripFeedbackModal: React.FC<PostTripFeedbackModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200 relative my-8 space-y-4">
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-stone-100 text-stone-500 hover:bg-stone-200 hover:text-stone-800 flex items-center justify-center transition cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
+    <div 
+      onClick={onClose}
+      className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto cursor-pointer animate-in fade-in duration-150"
+    >
+      <div 
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200 relative my-8 space-y-4 cursor-default animate-in zoom-in-95 duration-150"
+      >
+        {/* Top Controls */}
+        <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+          <button
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back</span>
+          </button>
+
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-stone-100 text-stone-500 hover:bg-stone-200 hover:text-stone-800 flex items-center justify-center transition cursor-pointer"
+            title="Close (Esc)"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         {/* Title */}
         <div className="space-y-1">
@@ -181,14 +211,24 @@ export const PostTripFeedbackModal: React.FC<PostTripFeedbackModalProps> = ({
               />
             </div>
 
-            {/* Submit button */}
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl text-xs shadow-md transition cursor-pointer"
-            >
-              {submitting ? 'Submitting...' : 'Submit & Claim Reputation Stars ⭐'}
-            </button>
+            {/* Submit & Cancel Buttons */}
+            <div className="flex items-center justify-between pt-1">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold hover:bg-stone-100 transition cursor-pointer"
+              >
+                Skip / Back
+              </button>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs shadow-md transition cursor-pointer"
+              >
+                {submitting ? 'Submitting...' : 'Submit & Claim Stars ⭐'}
+              </button>
+            </div>
           </form>
         )}
       </div>

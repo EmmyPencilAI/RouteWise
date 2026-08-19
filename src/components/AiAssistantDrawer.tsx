@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Sparkles, 
   Send, 
   X, 
   Zap,
+  ArrowLeft
 } from 'lucide-react';
 import { CityConfig } from '../types';
 
@@ -38,6 +39,18 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -116,14 +129,26 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
       ];
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white w-full max-w-md h-full shadow-[8px_0px_0px_#000] border-l-2 border-black flex flex-col animate-in slide-in-from-right duration-200">
-        {/* Top Header */}
-        <div className="bg-black text-white p-5 border-b-2 border-black flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-orange-600 text-white font-display font-black text-xs flex items-center justify-center border border-white">
-              AI
-            </div>
+    <div 
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-150 cursor-pointer"
+    >
+      <div 
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white w-full max-w-md h-full shadow-[8px_0px_0px_#000] border-l-2 border-black flex flex-col animate-in slide-in-from-right duration-200 cursor-default"
+      >
+        {/* Top Header with Back / Close Button */}
+        <div className="bg-black text-white p-4 border-b-2 border-black flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onClose}
+              className="inline-flex items-center gap-1 bg-stone-800 hover:bg-stone-700 text-stone-200 px-2.5 py-1 text-xs font-bold border border-stone-600 transition cursor-pointer"
+              title="Go Back"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </button>
+
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-display text-sm font-black uppercase tracking-wider text-white">RouteWise AI</h3>
@@ -138,69 +163,57 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
           <button
             onClick={onClose}
             className="w-8 h-8 bg-white hover:bg-orange-500 text-black flex items-center justify-center border border-white transition cursor-pointer"
+            title="Close Drawer (Esc)"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Chat Messages */}
-        <div className="flex-1 p-5 overflow-y-auto space-y-4 bg-[#FAFAFA]">
-          {messages.map((m) => (
+        {/* Chat History */}
+        <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#FBFBFB]">
+          {messages.map((msg) => (
             <div
-              key={m.id}
-              className={`flex gap-2.5 ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+              key={msg.id}
+              className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
             >
-              {m.sender === 'ai' && (
-                <div className="w-7 h-7 bg-orange-600 text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 border border-black">
-                  RW
-                </div>
-              )}
-
               <div
-                className={`max-w-[85%] p-3.5 text-xs font-sans leading-relaxed border-2 ${
-                  m.sender === 'user'
-                    ? 'bg-black text-white border-black shadow-[2px_2px_0px_#ea580c] font-medium'
-                    : 'bg-white text-black border-black shadow-[3px_3px_0px_#000]'
+                className={`max-w-[85%] p-3 text-xs leading-relaxed ${
+                  msg.sender === 'user'
+                    ? 'bg-black text-white font-medium border border-black shadow-[2px_2px_0px_#ea580c]'
+                    : 'bg-white text-black border border-black shadow-[2px_2px_0px_#000]'
                 }`}
               >
-                <div className="whitespace-pre-wrap">{m.text}</div>
+                <div className="whitespace-pre-line">{msg.text}</div>
                 <div
-                  className={`text-[9px] font-mono mt-1 text-right ${
-                    m.sender === 'user' ? 'text-white/60' : 'text-black/40'
+                  className={`text-[9px] mt-1 text-right font-mono ${
+                    msg.sender === 'user' ? 'text-white/60' : 'text-black/50'
                   }`}
                 >
-                  {m.timestamp}
+                  {msg.timestamp}
                 </div>
               </div>
-
-              {m.sender === 'user' && (
-                <div className="w-7 h-7 bg-[#F4F4F4] text-black font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 border border-black">
-                  ME
-                </div>
-              )}
             </div>
           ))}
 
           {loading && (
-            <div className="flex gap-2 items-center text-xs font-mono text-black bg-white p-3 border-2 border-black shadow-[2px_2px_0px_#000] w-fit">
-              <Sparkles className="w-3.5 h-3.5 text-orange-600 animate-spin" />
-              <span>RouteWise AI is calculating multimodal reasoning for {cityName}...</span>
+            <div className="flex items-center gap-2 text-xs font-mono text-black/60 p-2">
+              <span className="w-2 h-2 bg-orange-600 animate-ping"></span>
+              Querying {cityName} transportation network...
             </div>
           )}
         </div>
 
-        {/* Suggested Quick Prompts */}
-        <div className="p-3 border-t-2 border-black bg-white">
-          <div className="text-[9px] font-mono font-black uppercase tracking-widest text-black/50 mb-1.5 flex items-center gap-1">
-            <Zap className="w-3 h-3 text-orange-600" />
-            <span>Suggested Inquiries ({cityName}):</span>
-          </div>
+        {/* Quick Query Prompts */}
+        <div className="p-3 border-t border-black/10 bg-white">
+          <span className="text-[9px] font-mono uppercase text-black/50 block mb-1.5 font-bold">
+            Suggested Local Queries:
+          </span>
           <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             {samplePrompts.map((p, idx) => (
               <button
                 key={idx}
                 onClick={() => handleSend(p)}
-                className="px-2.5 py-1 bg-[#F4F4F4] hover:bg-orange-600 hover:text-white text-black text-[10px] font-mono font-bold uppercase whitespace-nowrap border border-black transition cursor-pointer"
+                className="whitespace-nowrap text-[10px] font-mono px-2 py-1 bg-neutral-100 hover:bg-orange-50 text-black border border-black/20 hover:border-black transition cursor-pointer"
               >
                 {p}
               </button>
@@ -209,19 +222,20 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
         </div>
 
         {/* Input Bar */}
-        <div className="p-3 bg-white border-t-2 border-black flex items-center gap-2">
+        <div className="p-3 border-t-2 border-black bg-white flex items-center gap-2">
           <input
             type="text"
+            placeholder={`Ask about ${cityName} transit, fares, corridors...`}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-            placeholder={`Ask about ${cityName} fares, bus stops, routes...`}
-            className="flex-1 px-3 py-2.5 bg-[#FBFBFB] border-2 border-black font-sans text-xs font-bold text-black focus:bg-white focus:border-orange-600 focus:outline-hidden transition"
+            className="flex-1 border-2 border-black p-2.5 text-xs font-mono focus:bg-orange-50 focus:outline-none"
           />
           <button
             onClick={() => handleSend()}
             disabled={loading || !input.trim()}
-            className="w-10 h-10 bg-orange-600 hover:bg-black disabled:opacity-30 text-white flex items-center justify-center border-2 border-black shadow-[2px_2px_0px_#000] transition cursor-pointer"
+            className="w-10 h-10 bg-orange-600 hover:bg-black text-white flex items-center justify-center border-2 border-black transition cursor-pointer disabled:opacity-50"
+            title="Send Message"
           >
             <Send className="w-4 h-4" />
           </button>

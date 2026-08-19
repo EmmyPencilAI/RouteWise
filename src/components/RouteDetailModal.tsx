@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { RouteOption, RouteSegment, TransportMode } from '../types';
 import { 
   X, 
@@ -12,7 +12,8 @@ import {
   Info,
   Footprints,
   FileText,
-  DollarSign
+  DollarSign,
+  ArrowLeft
 } from 'lucide-react';
 
 interface RouteDetailModalProps {
@@ -28,6 +29,16 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({
   onStartLiveTrip,
   onReportFare,
 }) => {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   const getModeIcon = (mode: TransportMode) => {
     switch (mode) {
       case 'danfo':
@@ -48,132 +59,142 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white border-2 border-black w-full max-w-2xl max-h-[90vh] flex flex-col shadow-[8px_8px_0px_#000000] animate-in zoom-in-95 duration-200">
+    <div 
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150 cursor-pointer"
+    >
+      <div 
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white border-2 border-black w-full max-w-2xl max-h-[90vh] flex flex-col shadow-[8px_8px_0px_#000000] animate-in zoom-in-95 duration-200 cursor-default"
+      >
         {/* Header */}
-        <div className="p-5 border-b-2 border-black flex items-start justify-between bg-black text-white">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-[9px] uppercase tracking-[0.25em] bg-white text-black px-1.5 py-0.5 font-bold">
-                TRANSIT BLUEPRINT
-              </span>
-              <span className="text-[10px] font-mono text-white/60">ID: {route.id}</span>
+        <div className="p-4 sm:p-5 border-b-2 border-black flex items-center justify-between bg-black text-white">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onClose}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold border border-stone-600 transition cursor-pointer"
+              title="Go Back"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </button>
+
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[9px] uppercase tracking-[0.25em] bg-white text-black px-1.5 py-0.5 font-bold">
+                  TRANSIT BLUEPRINT
+                </span>
+                <span className="text-[10px] font-mono text-white/60">ID: {route.id}</span>
+              </div>
+              <h2 className="font-display text-base sm:text-lg font-black uppercase text-white tracking-tight mt-0.5">
+                {route.title}
+              </h2>
             </div>
-            <h2 className="font-display text-xl sm:text-2xl font-black tracking-tight text-white uppercase mt-1">
-              {route.title}
-            </h2>
-            <p className="text-xs text-white/80 font-mono mt-0.5">
-              {route.origin} → {route.destination}
-            </p>
           </div>
 
           <button
             onClick={onClose}
             className="w-8 h-8 bg-white hover:bg-orange-500 text-black flex items-center justify-center border border-white transition cursor-pointer"
+            title="Close (Esc)"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Route Metric Summary Grid */}
-        <div className="grid grid-cols-4 gap-0 border-b-2 border-black divide-x-2 divide-black bg-[#F8F8F8]">
-          <div className="p-3 text-center">
-            <span className="text-[9px] font-mono uppercase tracking-widest text-black/50 block font-bold">Total Time</span>
-            <strong className="font-display text-base sm:text-lg font-black text-black">{route.totalMinutes}m</strong>
-          </div>
-          <div className="p-3 text-center bg-white">
-            <span className="text-[9px] font-mono uppercase tracking-widest text-black/50 block font-bold">Fare Range</span>
-            <strong className="font-display text-base sm:text-lg font-black text-orange-600">
-              {route.currency}{route.minFare}–{route.maxFare}
-            </strong>
-          </div>
-          <div className="p-3 text-center">
-            <span className="text-[9px] font-mono uppercase tracking-widest text-black/50 block font-bold">Transfers</span>
-            <strong className="font-display text-base sm:text-lg font-black text-black">{route.transferCount}</strong>
-          </div>
-          <div className="p-3 text-center bg-white">
-            <span className="text-[9px] font-mono uppercase tracking-widest text-black/50 block font-bold">Safety Index</span>
-            <strong className="font-display text-base sm:text-lg font-black text-emerald-700">{route.safetyScore}/100</strong>
-          </div>
-        </div>
-
-        {/* Scrollable Waypoints & Segments */}
-        <div className="p-5 overflow-y-auto space-y-4 flex-1 bg-[#FAFAFA]">
-          <div className="font-mono text-xs font-black uppercase tracking-widest text-black/60 flex items-center gap-2">
-            <span className="w-2 h-2 bg-black"></span>
-            <span>Step-by-Step Waypoint Guidance</span>
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-[#FBFBFB]">
+          {/* Key Metrics Banner */}
+          <div className="grid grid-cols-3 gap-0 border-2 border-black divide-x-2 divide-black bg-white shadow-[3px_3px_0px_#000]">
+            <div className="p-3 text-center">
+              <span className="text-[10px] font-mono uppercase text-black/60 block">Travel Time</span>
+              <strong className="font-display text-lg font-black text-black">~{route.totalMinutes} min</strong>
+            </div>
+            <div className="p-3 text-center bg-[#FACC15]">
+              <span className="text-[10px] font-mono uppercase text-black/70 font-bold block">Fare Estimate</span>
+              <strong className="font-display text-lg font-black text-black">
+                {route.currencySymbol}{route.totalFareMin} - {route.currencySymbol}{route.totalFareMax}
+              </strong>
+            </div>
+            <div className="p-3 text-center">
+              <span className="text-[10px] font-mono uppercase text-black/60 block">Safety Score</span>
+              <strong className="font-display text-lg font-black text-emerald-700">{route.safetyRating}% Confirmed</strong>
+            </div>
           </div>
 
-          <div className="space-y-4">
-            {route.segments.map((seg, idx) => (
-              <div
-                key={seg.id || idx}
-                className="bg-white border-2 border-black p-4 shadow-[3px_3px_0px_#000000] relative"
-              >
-                {/* Step Number & Mode */}
-                <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-black/10">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 bg-black text-white font-mono font-bold text-xs flex items-center justify-center">
-                      0{idx + 1}
+          {/* Description / Summary */}
+          <div className="p-3.5 bg-white border-2 border-black">
+            <p className="text-xs text-black/80 font-medium leading-relaxed">
+              {route.summary}
+            </p>
+          </div>
+
+          {/* Step-by-Step Multimodal Segments */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between border-b border-black pb-1.5">
+              <span className="font-mono text-[10px] uppercase font-bold tracking-widest text-black/70">
+                TURN-BY-TURN TRANSIT LEGS ({route.segments.length} STAGES)
+              </span>
+              <span className="text-[10px] font-mono text-black/50">Follow Conductor Guidance</span>
+            </div>
+
+            <div className="space-y-3">
+              {route.segments.map((seg, idx) => (
+                <div 
+                  key={seg.id}
+                  className="bg-white border-2 border-black p-4 shadow-[3px_3px_0px_#000] relative"
+                >
+                  {/* Leg Index Pill */}
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-5 h-5 bg-black text-white font-mono text-[10px] font-bold flex items-center justify-center">
+                        {idx + 1}
+                      </span>
+                      {getModeIcon(seg.mode)}
+                      <span className="text-xs font-display font-black uppercase text-black">
+                        {seg.destinationName}
+                      </span>
+                    </div>
+
+                    <span className="text-xs font-mono font-bold text-black">
+                      {seg.currencySymbol || '₦'}{seg.fareMin} - {seg.currencySymbol || '₦'}{seg.fareMax}
                     </span>
-                    {getModeIcon(seg.mode)}
                   </div>
 
-                  <div className="text-right">
-                    <span className="font-display font-black text-sm text-black">
-                      {route.currency}{seg.minFare}–{seg.maxFare}
-                    </span>
-                    <span className="text-[10px] font-mono text-black/50 block">
-                      ~{seg.estimatedMinutes} min travel
-                    </span>
+                  {/* Instruction text */}
+                  <p className="text-xs text-black/90 font-semibold mb-2 leading-relaxed">
+                    {seg.humanInstruction}
+                  </p>
+
+                  {/* Conductor Call / Loading Park Tips */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 pt-2 border-t border-dashed border-black/30 text-[11px] font-mono">
+                    {seg.conductorCall && (
+                      <div className="bg-[#FEF08A] p-2 border border-black">
+                        <span className="font-bold block text-[9px] uppercase text-black/60">Conductor Shouting Cue:</span>
+                        <span className="font-bold text-black">"{seg.conductorCall}"</span>
+                      </div>
+                    )}
+
+                    {seg.localTips && (
+                      <div className="bg-neutral-100 p-2 border border-black">
+                        <span className="font-bold block text-[9px] uppercase text-black/60">Local Loading Intelligence:</span>
+                        <span className="text-black/80">{seg.localTips}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Quick Action: Log Verified Fare */}
+                  <div className="mt-2 text-right">
+                    <button
+                      onClick={() => onReportFare(seg)}
+                      className="text-[10px] font-mono font-bold text-orange-600 hover:text-black transition inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <DollarSign className="w-3 h-3" />
+                      Report actual fare paid on this leg
+                    </button>
                   </div>
                 </div>
-
-                {/* Locations */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 my-2 text-xs">
-                  <div className="bg-[#F4F4F4] p-2.5 border border-black/20">
-                    <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-black/50 block">
-                      Boarding Point:
-                    </span>
-                    <strong className="text-black">{seg.boardingPoint}</strong>
-                  </div>
-
-                  <div className="bg-[#F4F4F4] p-2.5 border border-black/20">
-                    <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-black/50 block">
-                      Dropoff Destination:
-                    </span>
-                    <strong className="text-black">{seg.dropoffPoint}</strong>
-                  </div>
-                </div>
-
-                {/* Human Navigation Instruction */}
-                <div className="mt-3 p-3 bg-[#FFFBEB] border border-amber-300 text-xs text-amber-950 font-medium">
-                  <div className="font-mono text-[9px] uppercase font-bold text-amber-800 tracking-wider mb-0.5">
-                    // Concourse Instruction:
-                  </div>
-                  {seg.humanInstruction}
-                </div>
-
-                {/* Local African Transit Insider Tip */}
-                {seg.localTips && (
-                  <div className="mt-2 text-xs text-black/80 font-mono bg-white p-2.5 border border-dashed border-black">
-                    <span className="font-bold text-orange-600 uppercase">💡 Concourse Tip: </span>
-                    {seg.localTips}
-                  </div>
-                )}
-
-                {/* Report Fare Button for this Segment */}
-                <div className="mt-3 pt-2 border-t border-black/10 flex justify-end">
-                  <button
-                    onClick={() => onReportFare(seg)}
-                    className="text-[11px] font-mono font-bold uppercase tracking-wider text-black hover:text-orange-600 flex items-center gap-1 transition cursor-pointer"
-                  >
-                    <DollarSign className="w-3 h-3" />
-                    <span>Report Actual Fare Paid</span>
-                  </button>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
 
@@ -181,17 +202,18 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({
         <div className="p-4 border-t-2 border-black bg-white flex items-center justify-between gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2.5 border-2 border-black font-mono font-bold text-xs uppercase tracking-wider hover:bg-[#F4F4F4] transition cursor-pointer"
+            className="px-4 py-3 border-2 border-black font-display font-black text-xs uppercase hover:bg-neutral-100 transition cursor-pointer flex items-center gap-1.5"
           >
-            Close Blueprint
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Planner</span>
           </button>
 
           <button
             onClick={() => onStartLiveTrip(route)}
-            className="px-6 py-2.5 bg-black hover:bg-orange-600 text-white font-display font-black text-xs uppercase tracking-widest border-2 border-black shadow-[3px_3px_0px_#ea580c] transition cursor-pointer flex items-center gap-2"
+            className="flex-1 py-3 bg-orange-600 hover:bg-black text-white font-display font-black text-xs uppercase tracking-wider border-2 border-black shadow-[4px_4px_0px_#000] flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <Navigation className="w-4 h-4" />
-            <span>Launch Live Navigation</span>
+            <span>Start Live Commuter Guidance</span>
           </button>
         </div>
       </div>
