@@ -147,6 +147,10 @@ export interface RouteSegment {
   safetyScore: number; // 0-100 (higher = safer)
   frequencyMin: number;
   pathPolyline: [number, number][];
+  fareMin?: number;
+  fareMax?: number;
+  currencySymbol?: string;
+  conductorCall?: string;
 }
 
 export interface RouteOption {
@@ -169,6 +173,12 @@ export interface RouteOption {
   segments: RouteSegment[];
   activeDisruptions: string[];
   recommendedTag?: string;
+  fareRange?: string;
+  totalFareMin?: number;
+  totalFareMax?: number;
+  currencySymbol?: string;
+  summary?: string;
+  safetyRating?: number;
 }
 
 export interface FareObservation {
@@ -236,6 +246,7 @@ export interface SosEvent {
 
 export interface DemandCell {
   cellId: string;
+  id?: string;
   name: string;
   center: [number, number];
   bounds: [number, number][];
@@ -280,6 +291,8 @@ export interface AuditLog {
   agency?: string;
   action: string;
   resource: string;
+  target?: string;
+  status?: string;
   reason: string;
   ipAddress?: string;
 }
