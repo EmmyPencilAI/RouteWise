@@ -13,7 +13,18 @@ import {
   TravelPreference,
   SosStatus 
 } from './types';
-import { CITIES } from './data/seedData';
+import { 
+  CITIES, 
+  INITIAL_LANDMARKS, 
+  INITIAL_TRANSIT_STOPS, 
+  INITIAL_INCIDENTS, 
+  INITIAL_DEMAND_CELLS, 
+  INITIAL_SOS_EVENTS, 
+  INITIAL_FARE_OBSERVATIONS,
+  DEMO_OJOTA_TO_YABA_ROUTES,
+  DISRUPTION_ALTERNATIVE_ROUTE
+} from './data/seedData';
+import { transitApi } from './services/transitApi';
 import { Header } from './components/Header';
 import { MapComponent } from './components/MapComponent';
 import { RouteSearch } from './components/RouteSearch';
@@ -51,12 +62,12 @@ export function App() {
   const [origin, setOrigin] = useState('Ojota');
   const [destination, setDestination] = useState('Yaba');
   const [preference, setPreference] = useState<TravelPreference>('balanced');
-  const [routes, setRoutes] = useState<RouteOption[]>([]);
-  const [selectedRoute, setSelectedRoute] = useState<RouteOption | null>(null);
+  const [routes, setRoutes] = useState<RouteOption[]>(DEMO_OJOTA_TO_YABA_ROUTES);
+  const [selectedRoute, setSelectedRoute] = useState<RouteOption | null>(DEMO_OJOTA_TO_YABA_ROUTES[0]);
   const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(null);
   const [activeDisruptions, setActiveDisruptions] = useState<string[]>([]);
-  const [hasAlternative, setHasAlternative] = useState(false);
-  const [alternativeRoute, setAlternativeRoute] = useState<RouteOption | undefined>(undefined);
+  const [hasAlternative, setHasAlternative] = useState(true);
+  const [alternativeRoute, setAlternativeRoute] = useState<RouteOption | undefined>(DISRUPTION_ALTERNATIVE_ROUTE);
   const [isSearching, setIsSearching] = useState(false);
 
   // Live Trip State
@@ -64,12 +75,12 @@ export function App() {
   const [liveRoute, setLiveRoute] = useState<RouteOption | null>(null);
 
   // Domain Store Data State
-  const [landmarks, setLandmarks] = useState<Landmark[]>([]);
-  const [stops, setStops] = useState<TransitStop[]>([]);
-  const [incidents, setIncidents] = useState<IncidentReport[]>([]);
-  const [demandCells, setDemandCells] = useState<DemandCell[]>([]);
-  const [sosEvents, setSosEvents] = useState<SosEvent[]>([]);
-  const [fareObservations, setFareObservations] = useState<FareObservation[]>([]);
+  const [landmarks, setLandmarks] = useState<Landmark[]>(INITIAL_LANDMARKS.filter(l => l.city === 'lagos'));
+  const [stops, setStops] = useState<TransitStop[]>(INITIAL_TRANSIT_STOPS.filter(s => s.city === 'lagos'));
+  const [incidents, setIncidents] = useState<IncidentReport[]>(INITIAL_INCIDENTS);
+  const [demandCells, setDemandCells] = useState<DemandCell[]>(INITIAL_DEMAND_CELLS);
+  const [sosEvents, setSosEvents] = useState<SosEvent[]>(INITIAL_SOS_EVENTS);
+  const [fareObservations, setFareObservations] = useState<FareObservation[]>(INITIAL_FARE_OBSERVATIONS);
 
   // Modals & Drawers
   const [detailModalRoute, setDetailModalRoute] = useState<RouteOption | null>(null);
@@ -85,46 +96,36 @@ export function App() {
 
   const fetchInitialData = async () => {
     try {
-      const [lmRes, stopsRes, incRes, sosRes, obsRes, gridRes] = await Promise.all([
-        fetch(`/api/landmarks?city=${currentCity.id}`),
-        fetch(`/api/stops?city=${currentCity.id}`),
-        fetch('/api/incidents'),
-        fetch('/api/sos'),
-        fetch('/api/fares/observations'),
-        fetch('/api/analytics/grid'),
+      const [lms, stps, incs, soses, fares, cells] = await Promise.all([
+        transitApi.getLandmarks(currentCity.id),
+        transitApi.getStops(currentCity.id),
+        transitApi.getIncidents(),
+        transitApi.getSosEvents(),
+        transitApi.getFareObservations(),
+        transitApi.getDemandGrid(),
       ]);
 
-      const lmData = await lmRes.json();
-      const stopsData = await stopsRes.json();
-      const incData = await incRes.json();
-      const sosData = await sosRes.json();
-      const obsData = await obsRes.json();
-      const gridData = await gridRes.json();
-
-      setLandmarks(lmData.landmarks || []);
-      setStops(stopsData.stops || []);
-      setIncidents(incData.incidents || []);
-      setSosEvents(sosData.sosEvents || []);
-      setFareObservations(obsData.observations || []);
-      setDemandCells(gridData.demandCells || []);
+      setLandmarks(lms);
+      setStops(stps);
+      setIncidents(incs);
+      setSosEvents(soses);
+      setFareObservations(fares);
+      setDemandCells(cells);
     } catch (err) {
-      console.error('Error fetching RouteWise initial data:', err);
+      console.warn('Network offline or initial fetch fallback active:', err);
     }
   };
 
   const handleSearchRoutes = async () => {
     setIsSearching(true);
     try {
-      const res = await fetch('/api/routes/search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          origin,
-          destination,
-          preference,
-        }),
+      const data = await transitApi.searchRoutes({
+        origin,
+        destination,
+        preference,
+        activeIncidents: incidents,
       });
-      const data = await res.json();
+
       setRoutes(data.routes || []);
       setActiveDisruptions(data.activeDisruptions || []);
       setHasAlternative(data.hasAlternative || false);
@@ -134,7 +135,7 @@ export function App() {
         setSelectedRoute(data.routes[0]);
       }
     } catch (err) {
-      console.error('Error searching routes:', err);
+      console.warn('Fallback search applied:', err);
     } finally {
       setIsSearching(false);
     }
@@ -143,122 +144,78 @@ export function App() {
   // Incident Actions
   const handleCreateIncident = async (payload: any) => {
     try {
-      const res = await fetch('/api/incidents', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (data.incident) {
-        setIncidents((prev) => [data.incident, ...prev]);
-      }
+      const newInc = await transitApi.reportIncident(payload, incidents);
+      setIncidents((prev) => [newInc, ...prev]);
     } catch (err) {
       console.error(err);
     }
   };
 
   const handleCorroborateIncident = async (id: string) => {
-    try {
-      const res = await fetch(`/api/incidents/${id}/corroborate`, { method: 'POST' });
-      const data = await res.json();
-      if (data.incident) {
-        setIncidents((prev) => prev.map((i) => (i.id === id ? data.incident : i)));
-      }
-    } catch (err) {
-      console.error(err);
-    }
+    setIncidents((prev) =>
+      prev.map((i) =>
+        i.id === id
+          ? {
+              ...i,
+              corroborationsCount: i.corroborationsCount + 1,
+              status: i.corroborationsCount + 1 >= 3 && i.status === 'UNVERIFIED' ? 'CORROBORATED' : i.status,
+            }
+          : i
+      )
+    );
+    await transitApi.corroborateIncident(id);
   };
 
   const handleVerifyIncident = async (id: string) => {
-    try {
-      const res = await fetch(`/api/incidents/${id}/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ verifierName: 'Safety Officer On-Duty', role: activeRole }),
-      });
-      const data = await res.json();
-      if (data.incident) {
-        setIncidents((prev) => prev.map((i) => (i.id === id ? data.incident : i)));
-      }
-    } catch (err) {
-      console.error(err);
-    }
+    setIncidents((prev) =>
+      prev.map((i) => (i.id === id ? { ...i, status: 'VERIFIED' } : i))
+    );
+    await transitApi.verifyIncident(id, 'Safety Officer On-Duty', activeRole);
   };
 
   const handleResolveIncident = async (id: string) => {
-    try {
-      const res = await fetch(`/api/incidents/${id}/resolve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ actorName: 'Transit Operator / Safety Desk', role: activeRole }),
-      });
-      const data = await res.json();
-      if (data.incident) {
-        setIncidents((prev) => prev.map((i) => (i.id === id ? data.incident : i)));
-      }
-    } catch (err) {
-      console.error(err);
-    }
+    setIncidents((prev) =>
+      prev.map((i) => (i.id === id ? { ...i, status: 'RESOLVED' } : i))
+    );
+    await transitApi.resolveIncident(id, 'Transit Operator', activeRole);
   };
 
   // SOS Actions
   const handleTriggerSos = async (payload: { locationName: string; category: string }): Promise<SosEvent | null> => {
     try {
-      const res = await fetch('/api/sos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          locationName: payload.locationName,
-          incidentCategory: payload.category,
-          routeContext: selectedRoute ? `${selectedRoute.origin} → ${selectedRoute.destination}` : undefined,
-          latitude: 6.5492,
-          longitude: 3.3536,
-        }),
+      const newSos = await transitApi.triggerSos({
+        locationName: payload.locationName,
+        category: payload.category,
+        routeContext: selectedRoute ? `${selectedRoute.origin} → ${selectedRoute.destination}` : undefined,
       });
-      const data = await res.json();
-      if (data.sosEvent) {
-        setSosEvents((prev) => [data.sosEvent, ...prev]);
-        return data.sosEvent;
-      }
+      setSosEvents((prev) => [newSos, ...prev]);
+      return newSos;
     } catch (err) {
       console.error(err);
+      return null;
     }
-    return null;
   };
 
   const handleUpdateSosStatus = async (id: string, status: SosStatus, responderNotes?: string) => {
-    try {
-      const res = await fetch(`/api/sos/${id}/status`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          status,
-          responderNotes,
-          actor: 'Agency Responder Desk',
-          role: activeRole,
-        }),
-      });
-      const data = await res.json();
-      if (data.sosEvent) {
-        setSosEvents((prev) => prev.map((s) => (s.id === id ? data.sosEvent : s)));
-      }
-    } catch (err) {
-      console.error(err);
-    }
+    setSosEvents((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? {
+              ...s,
+              status,
+              responderNotes: responderNotes || s.responderNotes,
+            }
+          : s
+      )
+    );
+    await transitApi.updateSosStatus(id, status, responderNotes);
   };
 
   // Fare Observation Action
   const handleAddFareObservation = async (obs: Omit<FareObservation, 'id' | 'timestamp'>) => {
     try {
-      const res = await fetch('/api/fares/report', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(obs),
-      });
-      const data = await res.json();
-      if (data.observation) {
-        setFareObservations((prev) => [data.observation, ...prev]);
-      }
+      const newObs = await transitApi.reportFare(obs);
+      setFareObservations((prev) => [newObs, ...prev]);
     } catch (err) {
       console.error(err);
     }
