@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: #1a1a1a;
+    background-color: #fcfcfc;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .font-editorial-serif {
+    font-family: 'Playfair Display', serif;
+  }
+}
+
+.text-outline-black {
+  -webkit-text-stroke: 1.2px #000000;
+  color: transparent;
+}
+
+.text-outline-white {
+  -webkit-text-stroke: 1px #ffffff;
+  color: transparent;
+}
+
+.brutalist-border {
+  border: 1px solid #1a1a1a;
+}
+
+.brutalist-card {
+  background: #ffffff;
+  border: 1px solid #1a1a1a;
+  box-shadow: 3px 3px 0px #1a1a1a;
+}
+
+.brutalist-card-hover {
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.brutalist-card-hover:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0px #1a1a1a;
+}
+
+.brutalist-card-dark {
+  background: #111111;
+  color: #ffffff;
+  border: 1px solid #333333;
+  box-shadow: 3px 3px 0px #ffffff;
+}
+
+.brutalist-card-orange {
+  background: #ffffff;
+  border: 1px solid #1a1a1a;
+  box-shadow: 3px 3px 0px #ea580c;
+}
+
+.brutalist-button {
+  background: #1a1a1a;
+  color: #ffffff;
+  border: 1px solid #1a1a1a;
+  box-shadow: 2px 2px 0px rgba(0,0,0,0.8);
+  transition: all 0.1s ease-in-out;
+}
+
+.brutalist-button:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px rgba(0,0,0,0.9);
+}
+
+.brutalist-button:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0px 0px 0px transparent;
+}
+
+.brutalist-tag {
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: 10px;
+}
+
+.architectural-grid {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+}
+
+/* Custom Leaflet Map Styling for Artistic Flair */
+.leaflet-popup-content-wrapper {
+  border-radius: 0px !important;
+  border: 1.5px solid #1a1a1a !important;
+  box-shadow: 4px 4px 0px #1a1a1a !important;
+  padding: 0 !important;
+}
+
+.leaflet-popup-content {
+  margin: 12px !important;
+}
+
+.leaflet-popup-tip {
+  background: #1a1a1a !important;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "RouteWise",
+  "description": "Intelligent informal transportation, multimodal navigation, fare intelligence & public safety platform for African cities.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
