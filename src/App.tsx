@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { 
   CityConfig, 
+  CountryConfig,
+  LanguageCode,
   UserRole, 
   RouteOption, 
-  RouteSegment, 
   Landmark, 
   TransitStop, 
   IncidentReport, 
@@ -14,9 +15,12 @@ import {
   SosStatus 
 } from './types';
 import { 
-  CITIES, 
-  INITIAL_LANDMARKS, 
-  INITIAL_TRANSIT_STOPS, 
+  COUNTRIES, 
+  CITIES_DATA, 
+  ALL_NIGERIA_LANDMARKS, 
+  ALL_NIGERIA_TRANSIT_STOPS 
+} from './data/nigeriaCitiesData';
+import { 
   INITIAL_INCIDENTS, 
   INITIAL_DEMAND_CELLS, 
   INITIAL_SOS_EVENTS, 
@@ -40,21 +44,25 @@ import { OperatorPortal } from './components/OperatorPortal';
 import { UssdPhoneSimulator } from './components/UssdPhoneSimulator';
 import { AiAssistantDrawer } from './components/AiAssistantDrawer';
 import { AnalyticsAndEventsDashboard } from './components/AnalyticsAndEventsDashboard';
+import { CommunityFeed } from './components/CommunityFeed';
+import { WhatsHappeningAroundMe } from './components/WhatsHappeningAroundMe';
+import { CreateCommunityPostModal } from './components/CreateCommunityPostModal';
+import { DailyBriefingModal } from './components/DailyBriefingModal';
+import { SavedRoutesWidget } from './components/SavedRoutesWidget';
+import { UserReputationModal } from './components/UserReputationModal';
+import { PostTripFeedbackModal } from './components/PostTripFeedbackModal';
 import { 
-  Bus, 
-  MapPin, 
-  Coins, 
-  ShieldAlert, 
-  Radio, 
   Sparkles, 
-  AlertTriangle,
-  Building,
-  UserCheck
+  MessageSquare,
+  Award,
+  Bookmark
 } from 'lucide-react';
 
 export function App() {
-  // Global App State
-  const [currentCity, setCurrentCity] = useState<CityConfig>(CITIES[0]); // Lagos
+  // Global Country, City, Language, & Role State
+  const [currentCountry, setCurrentCountry] = useState<CountryConfig>(COUNTRIES[0]); // Nigeria
+  const [currentCity, setCurrentCity] = useState<CityConfig>(CITIES_DATA[0]); // Lagos
+  const [currentLang, setCurrentLang] = useState<LanguageCode>('en'); // English default
   const [activeRole, setActiveRole] = useState<UserRole>('commuter');
   const [activeTab, setActiveTab] = useState<string>('navigate');
 
@@ -75,8 +83,12 @@ export function App() {
   const [liveRoute, setLiveRoute] = useState<RouteOption | null>(null);
 
   // Domain Store Data State
-  const [landmarks, setLandmarks] = useState<Landmark[]>(INITIAL_LANDMARKS.filter(l => l.city === 'lagos'));
-  const [stops, setStops] = useState<TransitStop[]>(INITIAL_TRANSIT_STOPS.filter(s => s.city === 'lagos'));
+  const [landmarks, setLandmarks] = useState<Landmark[]>(
+    ALL_NIGERIA_LANDMARKS.filter(l => l.city.toLowerCase() === currentCity.id || l.city.toLowerCase() === currentCity.name.toLowerCase())
+  );
+  const [stops, setStops] = useState<TransitStop[]>(
+    ALL_NIGERIA_TRANSIT_STOPS.filter(s => s.city.toLowerCase() === currentCity.id || s.city.toLowerCase() === currentCity.name.toLowerCase())
+  );
   const [incidents, setIncidents] = useState<IncidentReport[]>(INITIAL_INCIDENTS);
   const [demandCells, setDemandCells] = useState<DemandCell[]>(INITIAL_DEMAND_CELLS);
   const [sosEvents, setSosEvents] = useState<SosEvent[]>(INITIAL_SOS_EVENTS);
@@ -87,8 +99,23 @@ export function App() {
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isSosModalOpen, setIsSosModalOpen] = useState(false);
   const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
+  const [isCommunityPostModalOpen, setIsCommunityPostModalOpen] = useState(false);
+  const [isDailyBriefingOpen, setIsDailyBriefingOpen] = useState(false);
+  const [isSavedRoutesOpen, setIsSavedRoutesOpen] = useState(false);
+  const [isReputationModalOpen, setIsReputationModalOpen] = useState(false);
+  const [isTripFeedbackOpen, setIsTripFeedbackOpen] = useState(false);
+  const [completedTripDetails, setCompletedTripDetails] = useState<{ origin: string; destination: string; predictedFare?: number } | undefined>(undefined);
 
-  // Initial Data Fetch
+  // When city changes, set default origin & destination from city sample corridors
+  const handleSelectCity = (newCity: CityConfig) => {
+    setCurrentCity(newCity);
+    if (newCity.sampleCorridors && newCity.sampleCorridors.length > 0) {
+      setOrigin(newCity.sampleCorridors[0].origin);
+      setDestination(newCity.sampleCorridors[0].destination);
+    }
+  };
+
+  // Sync Data on city change
   useEffect(() => {
     fetchInitialData();
     handleSearchRoutes();
@@ -105,8 +132,17 @@ export function App() {
         transitApi.getDemandGrid(),
       ]);
 
-      setLandmarks(lms);
-      setStops(stps);
+      const filteredLms = lms.filter(
+        l => l.city.toLowerCase() === currentCity.id ||
+             l.city.toLowerCase() === currentCity.name.toLowerCase()
+      );
+      const filteredStps = stps.filter(
+        s => s.city.toLowerCase() === currentCity.id ||
+             s.city.toLowerCase() === currentCity.name.toLowerCase()
+      );
+
+      setLandmarks(filteredLms.length > 0 ? filteredLms : ALL_NIGERIA_LANDMARKS.filter(l => l.city.toLowerCase() === currentCity.id));
+      setStops(filteredStps.length > 0 ? filteredStps : ALL_NIGERIA_TRANSIT_STOPS.filter(s => s.city.toLowerCase() === currentCity.id));
       setIncidents(incs);
       setSosEvents(soses);
       setFareObservations(fares);
@@ -116,13 +152,17 @@ export function App() {
     }
   };
 
-  const handleSearchRoutes = async () => {
+  const handleSearchRoutes = async (originOverride?: string, destinationOverride?: string) => {
     setIsSearching(true);
+    const searchOrigin = originOverride || origin;
+    const searchDestination = destinationOverride || destination;
+
     try {
       const data = await transitApi.searchRoutes({
-        origin,
-        destination,
+        origin: searchOrigin,
+        destination: searchDestination,
         preference,
+        cityId: currentCity.id,
         activeIncidents: incidents,
       });
 
@@ -229,6 +269,14 @@ export function App() {
   };
 
   const handleExitLiveTrip = () => {
+    if (liveRoute) {
+      setCompletedTripDetails({
+        origin: liveRoute.origin,
+        destination: liveRoute.destination,
+        predictedFare: liveRoute.fareRange.max
+      });
+      setIsTripFeedbackOpen(true);
+    }
     setIsLiveTripActive(false);
     setLiveRoute(null);
   };
@@ -237,11 +285,15 @@ export function App() {
   const activeIncidentsCount = incidents.filter((i) => i.status !== 'RESOLVED').length;
 
   return (
-    <div className="min-h-screen bg-[#FCFCFC] text-[#1A1A1A] flex flex-col font-sans selection:bg-black selection:text-white architectural-grid">
+    <div className="min-h-screen bg-[#FCFCFC] text-[#1A1A1A] flex flex-col font-sans selection:bg-orange-600 selection:text-white architectural-grid">
       {/* Top Main Navigation Header */}
       <Header
+        currentCountry={currentCountry}
+        onSelectCountry={setCurrentCountry}
         currentCity={currentCity}
-        onSelectCity={setCurrentCity}
+        onSelectCity={handleSelectCity}
+        currentLang={currentLang}
+        onSelectLang={setCurrentLang}
         activeRole={activeRole}
         onSelectRole={setActiveRole}
         activeTab={activeTab}
@@ -249,6 +301,9 @@ export function App() {
         onOpenSos={() => setIsSosModalOpen(true)}
         onOpenAi={() => setIsAiDrawerOpen(true)}
         onOpenUssd={() => setActiveTab('ussd')}
+        onOpenReputation={() => setIsReputationModalOpen(true)}
+        onOpenSavedRoutes={() => setIsSavedRoutesOpen(true)}
+        onOpenDailyBriefing={() => setIsDailyBriefingOpen(true)}
         activeSosCount={activeSosCount}
         activeIncidentsCount={activeIncidentsCount}
       />
@@ -259,7 +314,7 @@ export function App() {
           <div className="max-w-7xl mx-auto flex items-center justify-between font-mono">
             <div className="flex items-center gap-2 font-bold">
               <span className="w-2 h-2 bg-red-500 animate-ping"></span>
-              <span>[ EMERGENCY AGENCY PARTNER: LASEMA / RRS DISPATCH ACTIVE ]</span>
+              <span>[ EMERGENCY AGENCY PARTNER: LASEMA / STATE DISPATCH ACTIVE ]</span>
             </div>
             <button
               onClick={() => setActiveTab('agency_hub')}
@@ -289,77 +344,104 @@ export function App() {
       )}
 
       {/* Main Content View Switcher */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-6 space-y-6">
         {/* VIEW 1: Navigate & Multimodal Journey Search (Dual-Pane) */}
         {activeTab === 'navigate' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Left Pane: Search Controls or Live Trip Mode */}
-            <div className="lg:col-span-5 space-y-4">
-              {isLiveTripActive && liveRoute ? (
-                <LiveTripMode
-                  route={liveRoute}
-                  onExit={handleExitLiveTrip}
-                  onOpenSos={() => setIsSosModalOpen(true)}
-                  onOpenFareReport={(seg) => {
-                    setActiveTab('fares');
-                  }}
-                  onSwitchAlternative={() => {
-                    if (alternativeRoute) {
-                      setLiveRoute(alternativeRoute);
-                      setSelectedRoute(alternativeRoute);
-                    }
-                  }}
-                />
-              ) : (
-                <RouteSearch
-                  origin={origin}
-                  setOrigin={setOrigin}
-                  destination={destination}
-                  setDestination={setDestination}
-                  preference={preference}
-                  setPreference={setPreference}
-                  onSearch={handleSearchRoutes}
-                  routes={routes}
-                  selectedRoute={selectedRoute}
-                  onSelectRoute={(r) => {
-                    setSelectedRoute(r);
-                    setSelectedSegmentId(null);
-                  }}
-                  onViewDetails={(r) => setDetailModalRoute(r)}
-                  onStartLiveTrip={handleStartLiveTrip}
-                  activeDisruptions={activeDisruptions}
-                  hasAlternative={hasAlternative}
-                  alternativeRoute={alternativeRoute}
-                  isSearching={isSearching}
-                />
-              )}
-            </div>
+          <div className="space-y-6">
+            {/* What's Happening Around Me Card */}
+            <WhatsHappeningAroundMe
+              currentCity={currentCity}
+              onOpenDailyBriefing={() => setIsDailyBriefingOpen(true)}
+              onOpenSavedRoutes={() => setIsSavedRoutesOpen(true)}
+              onOpenCommunityFeed={() => setActiveTab('community')}
+              onSelectSavedRoute={(savedOrig, savedDest) => {
+                setOrigin(savedOrig);
+                setDestination(savedDest);
+                handleSearchRoutes(savedOrig, savedDest);
+              }}
+            />
 
-            {/* Right Pane: Interactive Leaflet Map */}
-            <div className="lg:col-span-7 h-[550px] lg:h-[calc(100vh-140px)] sticky top-20">
-              <MapComponent
-                city={currentCity}
-                landmarks={landmarks}
-                stops={stops}
-                incidents={incidents}
-                demandCells={demandCells}
-                sosEvents={sosEvents}
-                selectedRoute={selectedRoute}
-                selectedSegmentId={selectedSegmentId}
-                onSelectLandmark={(lm) => {
-                  setOrigin(lm.name);
-                  handleSearchRoutes();
-                }}
-                onSelectStop={(st) => {
-                  setDestination(st.name);
-                  handleSearchRoutes();
-                }}
-              />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* Left Pane: Search Controls or Live Trip Mode */}
+              <div className="lg:col-span-5 space-y-4">
+                {isLiveTripActive && liveRoute ? (
+                  <LiveTripMode
+                    route={liveRoute}
+                    onExit={handleExitLiveTrip}
+                    onOpenSos={() => setIsSosModalOpen(true)}
+                    onOpenFareReport={() => {
+                      setActiveTab('fares');
+                    }}
+                    onSwitchAlternative={() => {
+                      if (alternativeRoute) {
+                        setLiveRoute(alternativeRoute);
+                        setSelectedRoute(alternativeRoute);
+                      }
+                    }}
+                  />
+                ) : (
+                  <RouteSearch
+                    currentCity={currentCity}
+                    currentLang={currentLang}
+                    landmarks={landmarks}
+                    origin={origin}
+                    setOrigin={setOrigin}
+                    destination={destination}
+                    setDestination={setDestination}
+                    preference={preference}
+                    setPreference={setPreference}
+                    onSearch={() => handleSearchRoutes()}
+                    routes={routes}
+                    selectedRoute={selectedRoute}
+                    onSelectRoute={(r) => {
+                      setSelectedRoute(r);
+                      setSelectedSegmentId(null);
+                    }}
+                    onViewDetails={(r) => setDetailModalRoute(r)}
+                    onStartLiveTrip={handleStartLiveTrip}
+                    activeDisruptions={activeDisruptions}
+                    hasAlternative={hasAlternative}
+                    alternativeRoute={alternativeRoute}
+                    isSearching={isSearching}
+                  />
+                )}
+              </div>
+
+              {/* Right Pane: Interactive Leaflet Map */}
+              <div className="lg:col-span-7 h-[550px] lg:h-[calc(100vh-180px)] sticky top-20">
+                <MapComponent
+                  city={currentCity}
+                  landmarks={landmarks}
+                  stops={stops}
+                  incidents={incidents}
+                  demandCells={demandCells}
+                  sosEvents={sosEvents}
+                  selectedRoute={selectedRoute}
+                  selectedSegmentId={selectedSegmentId}
+                  onSelectLandmark={(lm) => {
+                    setOrigin(lm.name);
+                    handleSearchRoutes(lm.name, destination);
+                  }}
+                  onSelectStop={(st) => {
+                    setDestination(st.name);
+                    handleSearchRoutes(origin, st.name);
+                  }}
+                />
+              </div>
             </div>
           </div>
         )}
 
-        {/* VIEW 2: Full Map View */}
+        {/* VIEW 2: Community Live Wire Feed */}
+        {activeTab === 'community' && (
+          <CommunityFeed
+            currentCity={currentCity}
+            onOpenCreateModal={() => setIsCommunityPostModalOpen(true)}
+            onOpenReputationModal={() => setIsReputationModalOpen(true)}
+          />
+        )}
+
+        {/* VIEW 3: Full Map View */}
         {activeTab === 'map' && (
           <div className="h-[calc(100vh-140px)] w-full">
             <MapComponent
@@ -375,16 +457,17 @@ export function App() {
           </div>
         )}
 
-        {/* VIEW 3: Fare Intelligence */}
+        {/* VIEW 4: Fare Intelligence */}
         {activeTab === 'fares' && (
           <FareIntelligenceView
+            currentCity={currentCity}
             observations={fareObservations}
             onAddObservation={handleAddFareObservation}
-            currency={currentCity.currency}
+            currency={currentCity.currencySymbol}
           />
         )}
 
-        {/* VIEW 4: Public Safety & Threat Radar */}
+        {/* VIEW 5: Public Safety & Threat Radar */}
         {activeTab === 'safety' && (
           <IncidentListView
             incidents={incidents}
@@ -396,14 +479,14 @@ export function App() {
           />
         )}
 
-        {/* VIEW 5: USSD Phone Simulator */}
+        {/* VIEW 6: USSD Phone Simulator */}
         {activeTab === 'ussd' && (
           <UssdPhoneSimulator
             onTriggerSosDirect={() => setIsSosModalOpen(true)}
           />
         )}
 
-        {/* VIEW 6: Geospatial H3 & Kafka Event Stream */}
+        {/* VIEW 7: Geospatial H3 & Kafka Event Stream */}
         {activeTab === 'analytics' && (
           <AnalyticsAndEventsDashboard />
         )}
@@ -432,7 +515,7 @@ export function App() {
               handleCreateIncident({
                 category: 'disruption',
                 incidentType: 'Operator Concourse Advisory',
-                locationName: 'Oshodi Transport Concourse',
+                locationName: `${currentCity.name} Transport Concourse`,
                 description: msg,
                 severity: 'low',
                 isAnonymous: false,
@@ -441,11 +524,11 @@ export function App() {
             onUpdateOperatorFare={(corridor, minF, maxF) => {
               handleAddFareObservation({
                 origin: corridor.split('-')[0].trim(),
-                destination: corridor.split('-')[1]?.trim() || 'Oshodi',
+                destination: corridor.split('-')[1]?.trim() || 'Central Concourse',
                 mode: 'danfo',
                 amountPaid: Math.round((minF + maxF) / 2),
                 timeOfDay: 'Official Park Tariff',
-                notes: `Union verified tariff: ₦${minF}–₦${maxF}`,
+                notes: `Union verified tariff: ${currentCity.currencySymbol}${minF}–${currentCity.currencySymbol}${maxF}`,
                 isPeak: true,
                 reporterAnonymous: false,
               });
@@ -457,6 +540,14 @@ export function App() {
       {/* Floating Bottom Quick Action Bar on Mobile */}
       <div className="lg:hidden fixed bottom-4 right-4 z-40 flex items-center gap-2">
         <button
+          onClick={() => setIsCommunityPostModalOpen(true)}
+          className="w-12 h-12 bg-orange-600 text-white border-2 border-black shadow-[3px_3px_0px_#000] flex items-center justify-center cursor-pointer active:translate-x-0.5 active:translate-y-0.5 font-bold"
+          title="Post Transit Update"
+        >
+          <MessageSquare className="w-5 h-5 text-white" />
+        </button>
+
+        <button
           onClick={() => setIsAiDrawerOpen(true)}
           className="w-12 h-12 bg-white text-black border-2 border-black shadow-[3px_3px_0px_#000] flex items-center justify-center cursor-pointer active:translate-x-0.5 active:translate-y-0.5 font-bold"
           title="Ask RouteWise AI"
@@ -466,7 +557,7 @@ export function App() {
 
         <button
           onClick={() => setIsSosModalOpen(true)}
-          className="w-12 h-12 bg-black text-white border-2 border-black shadow-[3px_3px_0px_#dc2626] flex items-center justify-center font-display font-black text-xs cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+          className="w-12 h-12 bg-red-600 text-white border-2 border-black shadow-[3px_3px_0px_#000] flex items-center justify-center font-display font-black text-xs cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
           title="Emergency Distress SOS"
         >
           SOS
@@ -482,7 +573,7 @@ export function App() {
             handleStartLiveTrip(r);
             setDetailModalRoute(null);
           }}
-          onReportFare={(seg) => {
+          onReportFare={() => {
             setDetailModalRoute(null);
             setActiveTab('fares');
           }}
@@ -492,6 +583,7 @@ export function App() {
       {/* Incident Reporting Modal */}
       {isReportModalOpen && (
         <IncidentReportingModal
+          currentCity={currentCity}
           onClose={() => setIsReportModalOpen(false)}
           onSubmit={handleCreateIncident}
         />
@@ -502,7 +594,7 @@ export function App() {
         <SosEmergencyModal
           onClose={() => setIsSosModalOpen(false)}
           onTriggerSos={handleTriggerSos}
-          currentLocationName={selectedRoute?.origin || 'Oshodi Concourse'}
+          currentLocationName={selectedRoute?.origin || `${currentCity.name} Central Concourse`}
         />
       )}
 
@@ -510,6 +602,56 @@ export function App() {
       <AiAssistantDrawer
         isOpen={isAiDrawerOpen}
         onClose={() => setIsAiDrawerOpen(false)}
+        currentCity={currentCity}
+      />
+
+      {/* Create Community Post Modal */}
+      <CreateCommunityPostModal
+        isOpen={isCommunityPostModalOpen}
+        onClose={() => setIsCommunityPostModalOpen(false)}
+        currentCity={currentCity}
+        onPostCreated={() => {
+          // If on community tab, refresh is handled automatically or state synced
+        }}
+      />
+
+      {/* Daily Briefing Modal */}
+      <DailyBriefingModal
+        isOpen={isDailyBriefingOpen}
+        onClose={() => setIsDailyBriefingOpen(false)}
+        currentCity={currentCity}
+        onSelectRoute={(orig, dest) => {
+          setOrigin(orig);
+          setDestination(dest);
+          handleSearchRoutes(orig, dest);
+          setActiveTab('navigate');
+        }}
+      />
+
+      {/* Saved Routes Widget Modal */}
+      <SavedRoutesWidget
+        isOpen={isSavedRoutesOpen}
+        onClose={() => setIsSavedRoutesOpen(false)}
+        currentCity={currentCity}
+        onSelectRoute={(orig, dest) => {
+          setOrigin(orig);
+          setDestination(dest);
+          handleSearchRoutes(orig, dest);
+          setActiveTab('navigate');
+        }}
+      />
+
+      {/* User Reputation & Badges Modal */}
+      <UserReputationModal
+        isOpen={isReputationModalOpen}
+        onClose={() => setIsReputationModalOpen(false)}
+      />
+
+      {/* Post Trip Feedback Modal */}
+      <PostTripFeedbackModal
+        isOpen={isTripFeedbackOpen}
+        onClose={() => setIsTripFeedbackOpen(false)}
+        tripDetails={completedTripDetails}
       />
     </div>
   );

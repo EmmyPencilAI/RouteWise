@@ -5,9 +5,15 @@ import {
   DemandCell, 
   SosEvent, 
   FareObservation, 
-  CityConfig, 
   RouteOption, 
-  TravelPreference 
+  TravelPreference,
+  CommunityPost,
+  CommunityComment,
+  UserReputation,
+  SavedRoute,
+  DailyBriefing,
+  PostTripFeedback,
+  ModeAvailability
 } from '../types';
 import { 
   INITIAL_LANDMARKS, 
@@ -16,7 +22,6 @@ import {
   INITIAL_DEMAND_CELLS, 
   INITIAL_SOS_EVENTS, 
   INITIAL_FARE_OBSERVATIONS,
-  CITIES 
 } from '../data/seedData';
 import { calculateRoutes } from '../utils/routingEngine';
 
@@ -134,6 +139,7 @@ export const transitApi = {
     origin: string;
     destination: string;
     preference: TravelPreference;
+    cityId?: string;
     activeIncidents?: IncidentReport[];
   }): Promise<{
     routes: RouteOption[];
@@ -163,6 +169,219 @@ export const transitApi = {
       return calculateRoutes(params, params.activeIncidents || INITIAL_INCIDENTS);
     } catch {
       return calculateRoutes(params, params.activeIncidents || INITIAL_INCIDENTS);
+    }
+  },
+
+  // COMMUNITY API METHODS
+  async getCommunityPosts(params?: { category?: string; cityId?: string; verifiedOnly?: boolean }): Promise<CommunityPost[]> {
+    try {
+      const query = new URLSearchParams();
+      if (params?.category) query.set('category', params.category);
+      if (params?.cityId) query.set('cityId', params.cityId);
+      if (params?.verifiedOnly) query.set('verifiedOnly', 'true');
+
+      const data = await safeFetch<{ posts: CommunityPost[] }>(
+        `/api/community/posts?${query.toString()}`,
+        undefined,
+        { posts: [] }
+      );
+      return data.posts || [];
+    } catch {
+      return [];
+    }
+  },
+
+  async createCommunityPost(payload: {
+    category: string;
+    text: string;
+    origin?: string;
+    destination?: string;
+    locationName: string;
+    cityId: string;
+    cityName: string;
+    transportMode?: any;
+    reportedFare?: number;
+    currencySymbol?: string;
+    isAnonymous?: boolean;
+    evidencePhotoUrl?: string;
+  }): Promise<CommunityPost | null> {
+    try {
+      const res = await safeFetch<{ success: boolean; post: CommunityPost }>(
+        '/api/community/posts',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }
+      );
+      return res.post || null;
+    } catch {
+      return null;
+    }
+  },
+
+  async starCommunityPost(postId: string): Promise<CommunityPost | null> {
+    try {
+      const res = await safeFetch<{ success: boolean; post: CommunityPost }>(
+        `/api/community/posts/${postId}/star`,
+        { method: 'POST' }
+      );
+      return res.post || null;
+    } catch {
+      return null;
+    }
+  },
+
+  async confirmCommunityPost(postId: string): Promise<CommunityPost | null> {
+    try {
+      const res = await safeFetch<{ success: boolean; post: CommunityPost }>(
+        `/api/community/posts/${postId}/confirm`,
+        { method: 'POST' }
+      );
+      return res.post || null;
+    } catch {
+      return null;
+    }
+  },
+
+  async disputeCommunityPost(postId: string): Promise<CommunityPost | null> {
+    try {
+      const res = await safeFetch<{ success: boolean; post: CommunityPost }>(
+        `/api/community/posts/${postId}/dispute`,
+        { method: 'POST' }
+      );
+      return res.post || null;
+    } catch {
+      return null;
+    }
+  },
+
+  async addCommunityComment(postId: string, text: string, isAnonymous: boolean = false): Promise<CommunityComment | null> {
+    try {
+      const res = await safeFetch<{ success: boolean; comment: CommunityComment }>(
+        `/api/community/posts/${postId}/comments`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, isAnonymous })
+        }
+      );
+      return res.comment || null;
+    } catch {
+      return null;
+    }
+  },
+
+  async extractPostDetails(rawText: string, currentCity?: string) {
+    try {
+      const res = await safeFetch<{
+        extracted: {
+          category: string;
+          transport_mode: string;
+          origin: string;
+          destination: string;
+          fare?: number;
+          traffic_status?: string;
+          confidence: number;
+        };
+      }>(
+        '/api/ai/extract-post',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rawText, currentCity })
+        }
+      );
+      return res.extracted;
+    } catch {
+      return null;
+    }
+  },
+
+  // USER REPUTATION & BADGES
+  async getUserReputation(): Promise<UserReputation | null> {
+    try {
+      const res = await safeFetch<{ reputation: UserReputation }>(
+        '/api/reputation'
+      );
+      return res.reputation || null;
+    } catch {
+      return null;
+    }
+  },
+
+  // SAVED ROUTES
+  async getSavedRoutes(): Promise<SavedRoute[]> {
+    try {
+      const res = await safeFetch<{ savedRoutes: SavedRoute[] }>(
+        '/api/saved-routes'
+      );
+      return res.savedRoutes || [];
+    } catch {
+      return [];
+    }
+  },
+
+  async addSavedRoute(route: Partial<SavedRoute>): Promise<SavedRoute | null> {
+    try {
+      const res = await safeFetch<{ success: boolean; savedRoute: SavedRoute }>(
+        '/api/saved-routes',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(route)
+        }
+      );
+      return res.savedRoute || null;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteSavedRoute(id: string): Promise<boolean> {
+    try {
+      await safeFetch(`/api/saved-routes/${id}`, { method: 'DELETE' });
+      return true;
+    } catch {
+      return true;
+    }
+  },
+
+  // DAILY BRIEFING
+  async getDailyBriefing(city: string = 'Lagos'): Promise<DailyBriefing | null> {
+    try {
+      const res = await safeFetch<{ briefing: DailyBriefing }>(
+        `/api/daily-briefing?city=${encodeURIComponent(city)}`
+      );
+      return res.briefing || null;
+    } catch {
+      return null;
+    }
+  },
+
+  // POST TRIP FEEDBACK
+  async submitTripFeedback(feedback: PostTripFeedback): Promise<boolean> {
+    try {
+      await safeFetch('/api/trips/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(feedback)
+      });
+      return true;
+    } catch {
+      return true;
+    }
+  },
+
+  // MODE AVAILABILITY
+  async getModeAvailability(cityId: string = 'lagos'): Promise<ModeAvailability[]> {
+    try {
+      const res = await safeFetch<{ availability: ModeAvailability[] }>(
+        `/api/transport/availability?cityId=${encodeURIComponent(cityId)}`
+      );
+      return res.availability || [];
+    } catch {
+      return [];
     }
   },
 

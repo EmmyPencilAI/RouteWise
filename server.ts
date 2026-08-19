@@ -50,18 +50,207 @@ async function startServer() {
 
   // 5. Route Search
   app.post('/api/routes/search', (req, res) => {
-    const { origin, destination, preference, maxWalkingMeters, accessibleOnly } = req.body;
+    const { origin, destination, preference, maxWalkingMeters, accessibleOnly, cityId } = req.body;
     const result = searchRoutes({
       origin: origin || 'Ojota',
       destination: destination || 'Yaba',
       preference: preference || 'balanced',
       maxWalkingMeters,
-      accessibleOnly
+      accessibleOnly,
+      cityId
     });
     res.json(result);
   });
 
-  // 6. Fare Intelligence
+  // 6. Community System & Feed
+  app.get('/api/community/posts', (req, res) => {
+    const { category, cityId, verifiedOnly } = req.query;
+    const posts = store.getCommunityPosts({
+      category: category as string,
+      cityId: cityId as string,
+      verifiedOnly: verifiedOnly === 'true'
+    });
+    res.json({ posts });
+  });
+
+  app.post('/api/community/posts', (req, res) => {
+    const { category, text, origin, destination, locationName, cityId, cityName, transportMode, reportedFare, currencySymbol, isAnonymous, evidencePhotoUrl } = req.body;
+    if (!text || !category) {
+      return res.status(400).json({ error: 'Category and text are required' });
+    }
+    const newPost = store.addCommunityPost({
+      category,
+      text,
+      origin,
+      destination,
+      locationName,
+      cityId,
+      cityName,
+      transportMode,
+      reportedFare: reportedFare ? Number(reportedFare) : undefined,
+      currencySymbol,
+      isAnonymous,
+      evidencePhotoUrl
+    });
+    res.json({ success: true, post: newPost });
+  });
+
+  app.post('/api/community/posts/:id/star', (req, res) => {
+    const updated = store.starPost(req.params.id);
+    if (!updated) return res.status(404).json({ error: 'Post not found' });
+    res.json({ success: true, post: updated });
+  });
+
+  app.post('/api/community/posts/:id/confirm', (req, res) => {
+    const updated = store.confirmPost(req.params.id);
+    if (!updated) return res.status(404).json({ error: 'Post not found' });
+    res.json({ success: true, post: updated });
+  });
+
+  app.post('/api/community/posts/:id/dispute', (req, res) => {
+    const updated = store.disputePost(req.params.id);
+    if (!updated) return res.status(404).json({ error: 'Post not found' });
+    res.json({ success: true, post: updated });
+  });
+
+  app.post('/api/community/posts/:id/comments', (req, res) => {
+    const { text, isAnonymous } = req.body;
+    if (!text) return res.status(400).json({ error: 'Comment text is required' });
+    const comment = store.addComment(req.params.id, text, isAnonymous);
+    if (!comment) return res.status(404).json({ error: 'Post not found' });
+    res.json({ success: true, comment });
+  });
+
+  // AI Unstructured Text Extractor for Community Posts
+  app.post('/api/ai/extract-post', (req, res) => {
+    const { rawText, currentCity } = req.body;
+    if (!rawText) return res.status(400).json({ error: 'rawText is required' });
+
+    const lower = rawText.toLowerCase();
+    
+    // Heuristic rule-based extraction
+    let transport_mode: string | undefined;
+    if (lower.includes('danfo') || lower.includes('bus') || lower.includes('micra')) transport_mode = 'danfo';
+    else if (lower.includes('keke') || lower.includes('tricycle') || lower.includes('marwa')) transport_mode = 'keke';
+    else if (lower.includes('brt')) transport_mode = 'brt';
+    else if (lower.includes('taxi') || lower.includes('cab') || lower.includes('along')) transport_mode = 'taxi';
+    else if (lower.includes('okada') || lower.includes('bike') || lower.includes('achaba')) transport_mode = 'motorcycle';
+    else if (lower.includes('ferry') || lower.includes('boat')) transport_mode = 'ferry';
+
+    // Fare extraction
+    let fare: number | undefined;
+    const fareMatch = rawText.match(/₦\s?(\d+)|(\d+)\s?(naira|k)/i) || rawText.match(/\b(\d{3,4})\b/);
+    if (fareMatch) {
+      fare = parseInt(fareMatch[1] || fareMatch[2] || fareMatch[0], 10);
+      if (fareMatch[3] && fareMatch[3].toLowerCase() === 'k') fare *= 1000;
+    }
+
+    // Origin -> Destination pattern
+    let origin: string | undefined;
+    let destination: string | undefined;
+    const toMatch = rawText.match(/from\s+([A-Za-z0-9\s]+?)\s+to\s+([A-Za-z0-9\s,.]+)/i) ||
+                   rawText.match(/([A-Za-z0-9]+)\s*(?:to|->|→)\s*([A-Za-z0-9\s]+)/i);
+    if (toMatch) {
+      origin = toMatch[1].trim();
+      destination = toMatch[2].trim().replace(/[.,!].*$/, '');
+    }
+
+    // Traffic status
+    let traffic_status: string | undefined;
+    if (lower.includes('heavy') || lower.includes('crazy') || lower.includes('gridlock') || lower.includes('standstill')) {
+      traffic_status = 'heavy';
+    } else if (lower.includes('clear') || lower.includes('smooth') || lower.includes('free')) {
+      traffic_status = 'smooth';
+    }
+
+    // Category detection
+    let category = 'transport';
+    if (fare) category = 'fare';
+    else if (traffic_status || lower.includes('traffic') || lower.includes('jam')) category = 'traffic';
+    else if (lower.includes('safe') || lower.includes('light') || lower.includes('thief') || lower.includes('robbery')) category = 'safety';
+    else if (lower.includes('flood') || lower.includes('pothole') || lower.includes('road')) category = 'road';
+    else if (lower.includes('strike') || lower.includes('closed') || lower.includes('divert')) category = 'disruption';
+
+    res.json({
+      extracted: {
+        category,
+        transport_mode: transport_mode || 'danfo',
+        origin: origin || (currentCity ? `${currentCity} Central` : 'Origin'),
+        destination: destination || 'Destination',
+        fare,
+        traffic_status,
+        confidence: fare && origin && destination ? 0.9 : 0.7
+      }
+    });
+  });
+
+  // 7. User Reputation & Badges
+  app.get('/api/reputation', (req, res) => {
+    res.json({ reputation: store.userReputation });
+  });
+
+  // 8. Saved Routes
+  app.get('/api/saved-routes', (req, res) => {
+    res.json({ savedRoutes: store.getSavedRoutes() });
+  });
+
+  app.post('/api/saved-routes', (req, res) => {
+    const { label, origin, destination, cityName, preferredMode, typicalFare, typicalMinutes } = req.body;
+    if (!origin || !destination) {
+      return res.status(400).json({ error: 'Origin and destination are required' });
+    }
+    const newRoute = store.addSavedRoute({
+      label: label || `${origin} → ${destination}`,
+      origin,
+      destination,
+      cityName: cityName || 'Lagos',
+      preferredMode,
+      typicalFare: Number(typicalFare) || 500,
+      typicalMinutes: Number(typicalMinutes) || 45,
+      currentTrafficStatus: 'smooth',
+      activeDisruptionsCount: 0,
+      fareTrend: 0
+    });
+    res.json({ success: true, savedRoute: newRoute });
+  });
+
+  app.delete('/api/saved-routes/:id', (req, res) => {
+    store.deleteSavedRoute(req.params.id);
+    res.json({ success: true });
+  });
+
+  // 9. Daily Briefing
+  app.get('/api/daily-briefing', (req, res) => {
+    const cityName = (req.query.city as string) || 'Lagos';
+    const briefing = store.getDailyBriefing(cityName);
+    res.json({ briefing });
+  });
+
+  // 10. Post Trip Feedback
+  app.post('/api/trips/feedback', (req, res) => {
+    const { tripId, routeId, origin, destination, instructionsAccurate, fareAccurate, actualFarePaid, notes } = req.body;
+    const feedback = store.submitTripFeedback({
+      tripId: tripId || `trip-${Date.now()}`,
+      routeId: routeId || 'route-opt-1',
+      origin: origin || 'Ojota',
+      destination: destination || 'Yaba',
+      instructionsAccurate: instructionsAccurate || 'yes',
+      fareAccurate: fareAccurate || 'exact',
+      actualFarePaid: actualFarePaid ? Number(actualFarePaid) : undefined,
+      notes,
+      timestamp: new Date().toISOString()
+    });
+    res.json({ success: true, feedback, reputationEarned: '+1 Star' });
+  });
+
+  // 11. Transport Mode Availability
+  app.get('/api/transport/availability', (req, res) => {
+    const cityId = (req.query.cityId as string) || 'lagos';
+    const availability = store.getModeAvailability(cityId);
+    res.json({ availability });
+  });
+
+  // 12. Fare Intelligence
   app.get('/api/fares/analytics', (req, res) => {
     const origin = (req.query.origin as string) || 'Ojota';
     const destination = (req.query.destination as string) || 'Yaba';
@@ -92,7 +281,7 @@ async function startServer() {
     res.json({ success: true, observation: newObs });
   });
 
-  // 7. Incident & Threat Reports
+  // 13. Incident & Threat Reports
   app.get('/api/incidents', (req, res) => {
     const { status, category } = req.query;
     let list = store.incidents;
@@ -145,7 +334,7 @@ async function startServer() {
     res.json({ success: true, incident: updated });
   });
 
-  // 8. SOS Emergency System
+  // 14. SOS Emergency System
   app.get('/api/sos', (req, res) => {
     res.json({ sosEvents: store.sosEvents });
   });
@@ -177,7 +366,7 @@ async function startServer() {
     res.json({ success: true, sosEvent: updated });
   });
 
-  // 9. Telecom USSD Simulator
+  // 15. Telecom USSD Simulator
   app.post('/api/ussd', (req, res) => {
     const { sessionId, phoneNumber, text } = req.body;
     const sId = sessionId || `ussd-session-${Date.now()}`;
@@ -191,7 +380,7 @@ async function startServer() {
     });
   });
 
-  // 10. Geospatial Analytics & H3 Grids
+  // 16. Geospatial Analytics & H3 Grids
   app.get('/api/analytics/grid', (req, res) => {
     res.json({
       demandCells: store.demandCells,
@@ -204,17 +393,17 @@ async function startServer() {
     });
   });
 
-  // 11. Event Stream / Kafka inspector
+  // 17. Event Stream / Kafka inspector
   app.get('/api/events', (req, res) => {
     res.json({ events: store.eventStream });
   });
 
-  // 12. Security Audit Logs
+  // 18. Security Audit Logs
   app.get('/api/audit-logs', (req, res) => {
     res.json({ auditLogs: store.auditLogs });
   });
 
-  // 13. RouteWise AI Assistant
+  // 19. RouteWise AI Assistant
   app.post('/api/ai/assistant', async (req, res) => {
     const { query, context } = req.body;
     if (!query) {

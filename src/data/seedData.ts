@@ -9,55 +9,12 @@ import {
   AuditLog, 
   RouteOption 
 } from '../types';
+import { CITIES_DATA, ALL_NIGERIA_LANDMARKS } from './nigeriaCitiesData';
 
-export const CITIES: CityConfig[] = [
-  {
-    id: 'lagos',
-    name: 'Lagos',
-    country: 'Nigeria',
-    currency: '₦',
-    center: [6.5244, 3.3792],
-    zoom: 12,
-    status: 'active',
-    activeRoutesCount: 48,
-    stopsCount: 84,
-  },
-  {
-    id: 'nairobi',
-    name: 'Nairobi',
-    country: 'Kenya',
-    currency: 'KSh',
-    center: [-1.2921, 36.8219],
-    zoom: 12,
-    status: 'beta',
-    activeRoutesCount: 18,
-    stopsCount: 32,
-  },
-  {
-    id: 'accra',
-    name: 'Accra',
-    country: 'Ghana',
-    currency: 'GH₵',
-    center: [5.6037, -0.1870],
-    zoom: 12,
-    status: 'beta',
-    activeRoutesCount: 14,
-    stopsCount: 26,
-  },
-  {
-    id: 'johannesburg',
-    name: 'Johannesburg',
-    country: 'South Africa',
-    currency: 'R',
-    center: [-26.2041, 28.0473],
-    zoom: 12,
-    status: 'coming_soon',
-    activeRoutesCount: 0,
-    stopsCount: 0,
-  }
-];
+export const CITIES: CityConfig[] = CITIES_DATA;
 
 export const INITIAL_LANDMARKS: Landmark[] = [
+  ...ALL_NIGERIA_LANDMARKS,
   {
     id: 'lm-ojota-underbridge',
     name: 'Ojota Underbridge',

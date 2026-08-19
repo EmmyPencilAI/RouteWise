@@ -6,6 +6,7 @@ interface SearchParams {
   origin: string;
   destination: string;
   preference?: TravelPreference;
+  cityId?: string;
   maxWalkingMeters?: number;
   accessibleOnly?: boolean;
 }

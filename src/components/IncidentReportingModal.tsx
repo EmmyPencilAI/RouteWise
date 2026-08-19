@@ -1,25 +1,18 @@
 import React, { useState } from 'react';
 import { 
   X, 
-  ShieldAlert, 
-  MapPin, 
-  Camera, 
-  Send, 
   CheckCircle2, 
-  AlertTriangle,
-  UserCheck,
-  EyeOff,
-  Flame,
-  Construction
 } from 'lucide-react';
-import { IncidentCategory } from '../types';
+import { IncidentCategory, CityConfig } from '../types';
 
 interface IncidentReportingModalProps {
+  currentCity?: CityConfig;
   onClose: () => void;
   onSubmit: (incident: any) => void;
 }
 
 export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
+  currentCity,
   onClose,
   onSubmit,
 }) => {
@@ -31,6 +24,10 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
   const [isAnonymous, setIsAnonymous] = useState(true);
   const [submitted, setSubmitted] = useState(false);
 
+  const cityName = currentCity?.name || 'Lagos';
+  const centerLat = currentCity?.center[0] || 6.5492;
+  const centerLng = currentCity?.center[1] || 3.3536;
+
   const categories: { id: IncidentCategory; label: string; examples: string[] }[] = [
     { 
       id: 'transportation', 
@@ -39,8 +36,8 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
     },
     { 
       id: 'security', 
-      label: 'Security & Safety Threats', 
-      examples: ['Pickpocketing Syndicate', 'One-Chance Kidnapping Trap', 'Physical Harassment', 'Unlit Alley Hazard'] 
+      label: 'Security & Safety Activity', 
+      examples: ['Pickpocketing Syndicate', 'One-Chance Trap Activity', 'Physical Harassment', 'Unlit Alley Hazard'] 
     },
     { 
       id: 'road', 
@@ -50,7 +47,7 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
     { 
       id: 'disruption', 
       label: 'Operational Disruption', 
-      examples: ['Park Union Strike / No Danfos', 'BRT Cowry Machine Down', 'Ferry Jetty Closed', 'Military Checkpoint Gridlock'] 
+      examples: ['Park Union Strike / No Vehicles', 'Automated Card Machine Down', 'Ferry Jetty Closed', 'Security Checkpoint Gridlock'] 
     }
   ];
 
@@ -67,9 +64,9 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
       description,
       severity,
       isAnonymous,
-      latitude: 6.5492,
-      longitude: 3.3536,
-      neighborhood: 'Lagos Corridor',
+      latitude: centerLat,
+      longitude: centerLng,
+      neighborhood: `${cityName} Corridor`,
     });
 
     setSubmitted(true);
@@ -77,6 +74,10 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
       onClose();
     }, 1500);
   };
+
+  const placeholderExample = currentCity?.sampleCorridors?.[0]
+    ? `e.g. ${currentCity.sampleCorridors[0].origin} Concourse, ${currentCity.sampleCorridors[0].destination} Gate...`
+    : `e.g. Ojota Pedestrian Bridge, Oshodi Terminal...`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150">
@@ -87,10 +88,10 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
             <span className="w-3 h-3 bg-red-500"></span>
             <div>
               <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-white/50 block font-bold">
-                INCIDENT SUBMISSION DISPATCH
+                INCIDENT SUBMISSION DISPATCH // {cityName.toUpperCase()}
               </span>
               <h2 className="font-display text-lg font-black tracking-tight uppercase">
-                Rapid 20-Second Threat Log
+                Rapid 20-Second Hazard & Threat Log
               </h2>
             </div>
           </div>
@@ -107,7 +108,7 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
           <div className="p-8 text-center space-y-3 bg-[#FBFBFB]">
             <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto animate-bounce" />
             <h3 className="font-display text-xl font-black uppercase text-black">
-              Threat Broadcast to Commuters
+              Report Broadcast to {cityName} Commuters
             </h3>
             <p className="text-xs font-mono text-black/70">
               Your report has been broadcast to nearby passengers and registered for safety moderation.
@@ -131,7 +132,7 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
                     }}
                     className={`p-2.5 border-2 text-left text-xs font-mono font-bold uppercase transition cursor-pointer ${
                       category === c.id
-                        ? 'border-black bg-black text-white shadow-[2px_2px_0px_#ea580c]'
+                        ? 'border-black bg-orange-600 text-white shadow-[2px_2px_0px_#000000]'
                         : 'border-black/30 bg-white text-black hover:border-black'
                     }`}
                   >
@@ -167,15 +168,15 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
             {/* Location */}
             <div>
               <label className="text-[9px] font-mono font-black uppercase tracking-widest text-black/60 block mb-1">
-                03 // Exact Location / Concourse Underbridge:
+                03 // Exact Location / Concourse in {cityName}:
               </label>
               <input
                 type="text"
                 value={locationName}
                 onChange={(e) => setLocationName(e.target.value)}
-                placeholder="e.g. Ojota Pedestrian Bridge, Oshodi Terminal 2..."
+                placeholder={placeholderExample}
                 required
-                className="w-full px-3 py-2 bg-[#FBFBFB] border-2 border-black font-sans text-xs font-bold text-black focus:bg-white transition"
+                className="w-full px-3 py-2 bg-[#FBFBFB] border-2 border-black font-sans text-xs font-bold text-black focus:bg-white focus:border-orange-600 focus:outline-hidden transition"
               />
             </div>
 
@@ -190,7 +191,7 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="e.g. Conductors refusing to give change, holding passengers at gate..."
                 required
-                className="w-full px-3 py-2 bg-[#FBFBFB] border-2 border-black font-sans text-xs text-black focus:bg-white transition"
+                className="w-full px-3 py-2 bg-[#FBFBFB] border-2 border-black font-sans text-xs text-black focus:bg-white focus:border-orange-600 focus:outline-hidden transition"
               />
             </div>
 
@@ -201,14 +202,14 @@ export const IncidentReportingModal: React.FC<IncidentReportingModalProps> = ({
                   type="checkbox"
                   checked={isAnonymous}
                   onChange={(e) => setIsAnonymous(e.target.checked)}
-                  className="w-4 h-4 accent-black"
+                  className="w-4 h-4 accent-orange-600"
                 />
                 <span>Submit anonymously</span>
               </label>
 
               <button
                 type="submit"
-                className="px-6 py-2.5 bg-black hover:bg-orange-600 text-white font-display font-black text-xs uppercase tracking-widest border-2 border-black shadow-[3px_3px_0px_#ea580c] transition cursor-pointer"
+                className="px-6 py-2.5 bg-orange-600 hover:bg-black text-white font-display font-black text-xs uppercase tracking-widest border-2 border-black shadow-[3px_3px_0px_#000000] transition cursor-pointer"
               >
                 Broadcast Report
               </button>

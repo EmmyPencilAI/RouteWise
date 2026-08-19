@@ -1,22 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Search, 
   MapPin, 
   ArrowUpDown, 
   Sliders, 
-  ShieldAlert, 
   Zap, 
   Coins, 
   ShieldCheck, 
   Footprints, 
-  Accessibility, 
+  Sparkles,
   AlertOctagon,
-  Sparkles
+  CornerDownRight
 } from 'lucide-react';
-import { TravelPreference, RouteOption } from '../types';
+import { TravelPreference, RouteOption, CityConfig, LanguageCode, Landmark } from '../types';
 import { RouteCard } from './RouteCard';
+import { TRANSLATIONS } from '../data/localization';
 
 interface RouteSearchProps {
+  currentCity: CityConfig;
+  currentLang: LanguageCode;
+  landmarks: Landmark[];
   origin: string;
   setOrigin: (val: string) => void;
   destination: string;
@@ -36,6 +39,9 @@ interface RouteSearchProps {
 }
 
 export const RouteSearch: React.FC<RouteSearchProps> = ({
+  currentCity,
+  currentLang,
+  landmarks,
   origin,
   setOrigin,
   destination,
@@ -53,13 +59,18 @@ export const RouteSearch: React.FC<RouteSearchProps> = ({
   alternativeRoute,
   isSearching,
 }) => {
+  const [showOriginSuggestions, setShowOriginSuggestions] = useState(false);
+  const [showDestSuggestions, setShowDestSuggestions] = useState(false);
+
+  const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
+
   const preferences: { id: TravelPreference; label: string; icon: any; code: string }[] = [
-    { id: 'balanced', label: 'Balanced', icon: Zap, code: '01' },
-    { id: 'fastest', label: 'Fastest', icon: Sparkles, code: '02' },
-    { id: 'cheapest', label: 'Economical', icon: Coins, code: '03' },
-    { id: 'safer', label: 'Night Safe', icon: ShieldCheck, code: '04' },
-    { id: 'fewer_transfers', label: 'Direct', icon: Sliders, code: '05' },
-    { id: 'less_walking', label: 'Less Walk', icon: Footprints, code: '06' },
+    { id: 'balanced', label: t.prefBalanced, icon: Zap, code: '01' },
+    { id: 'fastest', label: t.prefFastest, icon: Sparkles, code: '02' },
+    { id: 'cheapest', label: t.prefCheapest, icon: Coins, code: '03' },
+    { id: 'safer', label: t.prefSafer, icon: ShieldCheck, code: '04' },
+    { id: 'fewer_transfers', label: t.prefFewerTransfers, icon: Sliders, code: '05' },
+    { id: 'less_walking', label: t.prefLessWalking, icon: Footprints, code: '06' },
   ];
 
   const handleSwap = () => {
@@ -73,19 +84,33 @@ export const RouteSearch: React.FC<RouteSearchProps> = ({
     setDestination(to);
   };
 
+  // Filter landmarks for active city
+  const cityLandmarks = landmarks.filter(
+    l => l.city.toLowerCase() === currentCity.name.toLowerCase() ||
+         l.city.toLowerCase().includes(currentCity.id)
+  );
+
+  const originMatches = cityLandmarks.filter(l =>
+    origin.trim().length > 1 && l.name.toLowerCase().includes(origin.toLowerCase())
+  ).slice(0, 4);
+
+  const destMatches = cityLandmarks.filter(l =>
+    destination.trim().length > 1 && l.name.toLowerCase().includes(destination.toLowerCase())
+  ).slice(0, 4);
+
   return (
     <div className="space-y-5">
       {/* Search Input Box */}
       <div className="bg-white border-2 border-black p-5 shadow-[4px_4px_0px_#000000] relative">
         <div className="flex items-center justify-between border-b-2 border-black pb-3 mb-4">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 bg-black"></span>
+            <span className="w-2.5 h-2.5 bg-orange-600"></span>
             <h2 className="font-display text-sm font-black uppercase tracking-widest text-black">
-              Corridor Routing Engine
+              {currentCity.name} Multimodal Routing
             </h2>
           </div>
-          <span className="font-mono text-[9px] uppercase tracking-[0.25em] font-bold text-black/40">
-            [ MULTI-LEG V3 ]
+          <span className="font-mono text-[9px] uppercase tracking-[0.2em] font-bold text-orange-600 bg-orange-50 border border-orange-300 px-1.5 py-0.5">
+            {currentCity.stateName}
           </span>
         </div>
 
@@ -93,8 +118,8 @@ export const RouteSearch: React.FC<RouteSearchProps> = ({
         <div className="space-y-3 relative">
           {/* Origin */}
           <div className="relative">
-            <label className="text-[9px] font-mono font-black uppercase tracking-[0.25em] text-black/60 block mb-1">
-              Departure Point / Concourse:
+            <label className="text-[9px] font-mono font-black uppercase tracking-[0.25em] text-black/70 block mb-1">
+              FROM (Origin / Concourse):
             </label>
             <div className="relative flex items-center">
               <div className="absolute left-3 w-3 h-3 bg-black flex items-center justify-center">
@@ -103,11 +128,33 @@ export const RouteSearch: React.FC<RouteSearchProps> = ({
               <input
                 type="text"
                 value={origin}
+                onFocus={() => setShowOriginSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowOriginSuggestions(false), 200)}
                 onChange={(e) => setOrigin(e.target.value)}
-                placeholder="e.g. Ojota Concourse, Oshodi Underbridge..."
-                className="w-full pl-9 pr-3 py-2.5 bg-[#fbfbfb] border-2 border-black font-sans text-xs font-bold text-black focus:outline-hidden focus:bg-white transition"
+                placeholder={t.fromPlaceholder}
+                className="w-full pl-9 pr-3 py-2.5 bg-[#fbfbfb] border-2 border-black font-sans text-xs font-bold text-black focus:outline-hidden focus:bg-white focus:border-orange-600 transition"
               />
             </div>
+
+            {/* Origin Autocomplete Suggestions */}
+            {showOriginSuggestions && originMatches.length > 0 && (
+              <div className="absolute left-0 right-0 top-full mt-1 bg-white border-2 border-black shadow-[4px_4px_0px_#000] z-30 py-1">
+                {originMatches.map(l => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => {
+                      setOrigin(l.name);
+                      setShowOriginSuggestions(false);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs hover:bg-orange-50 flex items-center justify-between border-b last:border-b-0 border-neutral-200"
+                  >
+                    <div className="font-bold text-black">{l.name}</div>
+                    <span className="text-[9px] font-mono text-neutral-500 uppercase">{l.neighborhood}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Swap Button in Middle */}
@@ -115,7 +162,7 @@ export const RouteSearch: React.FC<RouteSearchProps> = ({
             <button
               onClick={handleSwap}
               type="button"
-              className="p-1.5 bg-white hover:bg-black hover:text-white border-2 border-black text-black shadow-[2px_2px_0px_#000] transition cursor-pointer"
+              className="p-1.5 bg-white hover:bg-orange-600 hover:text-white border-2 border-black text-black shadow-[2px_2px_0px_#000] transition cursor-pointer"
               title="Reverse direction"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
@@ -124,8 +171,8 @@ export const RouteSearch: React.FC<RouteSearchProps> = ({
 
           {/* Destination */}
           <div className="relative">
-            <label className="text-[9px] font-mono font-black uppercase tracking-[0.25em] text-black/60 block mb-1">
-              Arrival Destination / Landmark:
+            <label className="text-[9px] font-mono font-black uppercase tracking-[0.25em] text-black/70 block mb-1">
+              TO (Destination / Landmark):
             </label>
             <div className="relative flex items-center">
               <div className="absolute left-3 w-3 h-3 bg-orange-600 flex items-center justify-center">
@@ -134,51 +181,61 @@ export const RouteSearch: React.FC<RouteSearchProps> = ({
               <input
                 type="text"
                 value={destination}
+                onFocus={() => setShowDestSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowDestSuggestions(false), 200)}
                 onChange={(e) => setDestination(e.target.value)}
-                placeholder="e.g. Yaba Tech, CMS Marina, Ikeja Along..."
-                className="w-full pl-9 pr-3 py-2.5 bg-[#fbfbfb] border-2 border-black font-sans text-xs font-bold text-black focus:outline-hidden focus:bg-white transition"
+                placeholder={t.toPlaceholder}
+                className="w-full pl-9 pr-3 py-2.5 bg-[#fbfbfb] border-2 border-black font-sans text-xs font-bold text-black focus:outline-hidden focus:bg-white focus:border-orange-600 transition"
               />
             </div>
+
+            {/* Destination Autocomplete Suggestions */}
+            {showDestSuggestions && destMatches.length > 0 && (
+              <div className="absolute left-0 right-0 top-full mt-1 bg-white border-2 border-black shadow-[4px_4px_0px_#000] z-30 py-1">
+                {destMatches.map(l => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => {
+                      setDestination(l.name);
+                      setShowDestSuggestions(false);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs hover:bg-orange-50 flex items-center justify-between border-b last:border-b-0 border-neutral-200"
+                  >
+                    <div className="font-bold text-black">{l.name}</div>
+                    <span className="text-[9px] font-mono text-neutral-500 uppercase">{l.neighborhood}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Quick Corridor Presets */}
-        <div className="mt-4 pt-3 border-t border-black/10">
-          <div className="text-[9px] font-mono font-bold uppercase tracking-widest text-black/40 mb-1.5">
-            Key Corridors:
+        {/* Quick City Corridors */}
+        {currentCity.sampleCorridors && currentCity.sampleCorridors.length > 0 && (
+          <div className="mt-4 pt-3 border-t border-black/10">
+            <div className="text-[9px] font-mono font-bold uppercase tracking-widest text-black/60 mb-1.5 flex items-center gap-1">
+              <CornerDownRight className="w-2.5 h-2.5 text-orange-600" />
+              <span>Popular {currentCity.name} Corridors:</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {currentCity.sampleCorridors.map((c, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => handleQuickSelect(c.origin, c.destination)}
+                  className="px-2 py-1 text-[10px] font-mono font-bold bg-neutral-100 hover:bg-orange-600 hover:text-white border border-black transition cursor-pointer"
+                >
+                  {c.origin} ⇄ {c.destination}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              onClick={() => handleQuickSelect('Ojota', 'Yaba')}
-              className="px-2 py-0.5 text-[10px] font-mono font-semibold bg-[#f4f4f4] hover:bg-black hover:text-white border border-black transition cursor-pointer"
-            >
-              Ojota ⇄ Yaba
-            </button>
-            <button
-              onClick={() => handleQuickSelect('Ikeja Along', 'Oshodi')}
-              className="px-2 py-0.5 text-[10px] font-mono font-semibold bg-[#f4f4f4] hover:bg-black hover:text-white border border-black transition cursor-pointer"
-            >
-              Ikeja ⇄ Oshodi
-            </button>
-            <button
-              onClick={() => handleQuickSelect('Ikorodu Garage', 'CMS Marina')}
-              className="px-2 py-0.5 text-[10px] font-mono font-semibold bg-[#f4f4f4] hover:bg-black hover:text-white border border-black transition cursor-pointer"
-            >
-              Ikorodu ⇄ CMS
-            </button>
-            <button
-              onClick={() => handleQuickSelect('Mile 2', 'Marina Jetty')}
-              className="px-2 py-0.5 text-[10px] font-mono font-semibold bg-[#f4f4f4] hover:bg-black hover:text-white border border-black transition cursor-pointer"
-            >
-              Mile 2 ⇄ Ferry
-            </button>
-          </div>
-        </div>
+        )}
 
         {/* Travel Preference Filter Buttons */}
         <div className="mt-4 pt-3 border-t border-black/15">
-          <label className="text-[9px] font-mono font-black uppercase tracking-[0.25em] text-black/60 block mb-2">
-            Optimization Priority Matrix:
+          <label className="text-[9px] font-mono font-black uppercase tracking-[0.25em] text-black/70 block mb-2">
+            {t.preferencesTitle}:
           </label>
           <div className="grid grid-cols-3 gap-1.5">
             {preferences.map((p) => {
@@ -191,13 +248,13 @@ export const RouteSearch: React.FC<RouteSearchProps> = ({
                   type="button"
                   className={`p-2 border-2 text-left transition cursor-pointer flex flex-col justify-between ${
                     isSelected
-                      ? 'border-black bg-black text-white shadow-[2px_2px_0px_#ea580c]'
+                      ? 'border-black bg-orange-600 text-white shadow-[2px_2px_0px_#000000]'
                       : 'border-black/30 bg-white hover:border-black text-black'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <Icon className={`w-3 h-3 ${isSelected ? 'text-orange-400' : 'text-black'}`} />
-                    <span className="text-[8px] font-mono opacity-50">{p.code}</span>
+                    <Icon className={`w-3 h-3 ${isSelected ? 'text-white' : 'text-orange-600'}`} />
+                    <span className="text-[8px] font-mono opacity-60">{p.code}</span>
                   </div>
                   <span className="text-[10px] font-mono font-bold uppercase tracking-wider block truncate">
                     {p.label}
@@ -220,7 +277,7 @@ export const RouteSearch: React.FC<RouteSearchProps> = ({
             ) : (
               <>
                 <Search className="w-4 h-4" />
-                <span>Calculate Multimodal Routes</span>
+                <span>{t.planJourneyBtn}</span>
               </>
             )}
           </button>
@@ -255,11 +312,11 @@ export const RouteSearch: React.FC<RouteSearchProps> = ({
           <span className="font-mono text-xs font-black uppercase text-black">
             Found Options ({routes.length})
           </span>
-          <span className="text-[10px] font-mono text-black/50">
+          <span className="text-[10px] font-mono text-black/60">
             // {origin} → {destination}
           </span>
         </div>
-        <span className="text-[9px] font-mono font-bold uppercase text-black/40">
+        <span className="text-[9px] font-mono font-bold uppercase text-orange-700 bg-orange-50 px-1.5 py-0.5 border border-orange-300">
           Ranked by {preference}
         </span>
       </div>
@@ -283,7 +340,7 @@ export const RouteSearch: React.FC<RouteSearchProps> = ({
               No Transit Options Found
             </p>
             <p className="text-xs text-black/60 mt-1 font-mono">
-              Try searching broader bus stops or concourse hubs (e.g. Ojota, Oshodi, Ikeja).
+              Try searching broader bus stops or concourse hubs in {currentCity.name}.
             </p>
           </div>
         )}

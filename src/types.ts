@@ -21,7 +21,7 @@ export type TravelPreference =
 
 export type RiskLevel = 'LOW' | 'MODERATE' | 'ELEVATED' | 'CRITICAL';
 
-export type ReportStatus = 'UNVERIFIED' | 'CORROBORATED' | 'VERIFIED' | 'RESOLVED';
+export type ReportStatus = 'UNVERIFIED' | 'CORROBORATED' | 'VERIFIED' | 'RESOLVED' | 'DISMISSED';
 
 export type IncidentCategory = 'security' | 'transportation' | 'road' | 'disruption';
 
@@ -32,6 +32,70 @@ export type UserRole =
   | 'safety_moderator'
   | 'agency'
   | 'super_admin';
+
+export type FreshnessStatus = 'LIVE' | 'RECENT' | 'AGING' | 'STALE';
+
+export type CommunityCategory = 
+  | 'fare'
+  | 'traffic'
+  | 'transport'
+  | 'safety'
+  | 'road'
+  | 'disruption'
+  | 'route_tip'
+  | 'other';
+
+export interface CommunityComment {
+  id: string;
+  postId: string;
+  authorName: string;
+  authorReputationTitle?: string;
+  authorBadge?: string;
+  text: string;
+  timestamp: string;
+  isAnonymous: boolean;
+  usefulStars: number;
+  extractedFare?: number;
+  extractedTime?: string;
+}
+
+export interface CommunityPost {
+  id: string;
+  category: CommunityCategory;
+  title?: string;
+  text: string;
+  origin?: string;
+  destination?: string;
+  locationName: string;
+  cityId: string;
+  cityName: string;
+  transportMode?: TransportMode;
+  reportedFare?: number;
+  currencySymbol?: string;
+  authorName: string;
+  authorRole?: string;
+  authorBadge?: string;
+  authorReputationScore?: number;
+  timestamp: string;
+  createdAtMs: number;
+  freshness: FreshnessStatus;
+  status: ReportStatus;
+  usefulStars: number;
+  hasStarred?: boolean;
+  confirmationsCount: number;
+  hasConfirmed?: boolean;
+  disputesCount: number;
+  hasDisputed?: boolean;
+  commentsCount: number;
+  comments?: CommunityComment[];
+  isAnonymous: boolean;
+  evidencePhotoUrl?: string;
+  confidenceScore: number; // 0 - 1.0
+  source: 'COMMUNITY' | 'OFFICIAL' | 'OPERATOR' | 'SYSTEM' | 'PREDICTION';
+  coordinates?: [number, number];
+  isAnomaly?: boolean;
+  anomalyDetails?: string;
+}
 
 export interface Landmark {
   id: string;
@@ -119,6 +183,7 @@ export interface FareObservation {
   notes?: string;
   isPeak: boolean;
   reporterAnonymous: boolean;
+  confirmedByCount?: number;
 }
 
 export interface IncidentReport {
@@ -195,8 +260,13 @@ export interface TransportEvent {
     | 'trip_started'
     | 'trip_completed'
     | 'demand_observed'
+    | 'supply_observed'
     | 'route_status_changed'
-    | 'sos_triggered';
+    | 'sos_triggered'
+    | 'community_post_created'
+    | 'community_post_confirmed'
+    | 'community_post_starred'
+    | 'prediction_feedback_received';
   timestamp: string;
   payload: Record<string, any>;
   source: string;
@@ -229,14 +299,127 @@ export interface UssdSessionState {
   };
 }
 
+export type LanguageCode = 'en' | 'pcm' | 'yo' | 'ig' | 'ha';
+
+export interface CountryConfig {
+  id: string;
+  name: string;
+  code: string;
+  currency: string;
+  currencySymbol: string;
+  defaultCityId: string;
+  emergencyNumber: string;
+  ussdCode: string;
+  status: 'active' | 'beta' | 'planned';
+}
+
+export interface StateRegionConfig {
+  id: string;
+  name: string;
+  countryId: string;
+  capital: string;
+}
+
 export interface CityConfig {
   id: string;
   name: string;
+  stateId: string;
+  stateName: string;
   country: string;
+  countryId: string;
   currency: string;
+  currencySymbol: string;
   center: [number, number];
   zoom: number;
   status: 'active' | 'beta' | 'coming_soon';
   activeRoutesCount: number;
   stopsCount: number;
+  availableModes: TransportMode[];
+  localTerminology: {
+    minibus: string; // e.g. "Danfo", "Micra", "Trotro", "Matatu"
+    tricycle: string; // e.g. "Keke", "Tuk-tuk"
+    motorcycle: string; // e.g. "Okada", "Boda Boda", "Achaba"
+    terminal: string; // e.g. "Motor Park", "Bus Stop", "Garage"
+  };
+  sampleCorridors: {
+    origin: string;
+    destination: string;
+    label: string;
+  }[];
+}
+
+// User Reputation & Badges
+export interface Badge {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+  currentProgress: number;
+  targetProgress: number;
+  isUnlocked: boolean;
+  category: 'fare' | 'scout' | 'safety' | 'explorer' | 'champion';
+}
+
+export interface UserReputation {
+  userId: string;
+  displayName: string;
+  title: string; // e.g. "Transit Insider", "Route Scout"
+  level: number;
+  usefulStarsReceived: number;
+  confirmedReportsCount: number;
+  accuracyRate: number; // e.g. 92%
+  totalContributions: number;
+  activeStreakDays: number;
+  badges: Badge[];
+}
+
+// Saved Routes & Daily Briefing
+export interface SavedRoute {
+  id: string;
+  label: string; // e.g. "Home → Work"
+  origin: string;
+  destination: string;
+  cityName: string;
+  preferredMode?: string;
+  typicalFare: number;
+  typicalMinutes: number;
+  currentTrafficStatus: 'smooth' | 'moderate' | 'heavy';
+  activeDisruptionsCount: number;
+  fareTrend: number; // e.g. 0% or +15%
+  lastUpdated: string;
+}
+
+export interface DailyBriefing {
+  cityName: string;
+  greeting: string;
+  savedRoutesSummary: {
+    routeLabel: string;
+    status: 'normal' | 'disrupted' | 'heavy_traffic';
+    note: string;
+  }[];
+  cityWideFareTrend: string;
+  activeDisruptionsCount: number;
+  communityHighlightsCount: number;
+}
+
+// Post Trip Feedback
+export interface PostTripFeedback {
+  tripId: string;
+  routeId: string;
+  origin: string;
+  destination: string;
+  instructionsAccurate: 'yes' | 'partially' | 'no';
+  fareAccurate: 'exact' | 'close' | 'wrong';
+  actualFarePaid?: number;
+  notes?: string;
+  timestamp: string;
+}
+
+// Mode Availability
+export interface ModeAvailability {
+  mode: TransportMode;
+  label: string;
+  level: 'HIGH' | 'MEDIUM' | 'LOW' | 'UNAVAILABLE';
+  queueStatus: 'Short' | 'Moderate' | 'Very Long';
+  recentReportsCount: number;
 }

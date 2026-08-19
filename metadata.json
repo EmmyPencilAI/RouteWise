@@ -1,6 +1,6 @@
 {
   "name": "RouteWise",
-  "description": "Intelligent informal transportation, multimodal navigation, fare intelligence & public safety platform for African cities.",
+  "description": "Nigeria-wide and Pan-African multimodal transportation intelligence & safety platform: Know Your Route. Know Your Fare. Travel Smarter.",
   "requestFramePermissions": ["geolocation"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
